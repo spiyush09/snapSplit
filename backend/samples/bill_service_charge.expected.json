@@ -1,0 +1,60 @@
+{
+  "restaurant_name": "Punjab Grill House",
+  "items": [
+    {
+      "name": "Butter Chicken",
+      "qty": 1,
+      "unit_price": 42000,
+      "price": 42000
+    },
+    {
+      "name": "Dal Makhani",
+      "qty": 1,
+      "unit_price": 32000,
+      "price": 32000
+    },
+    {
+      "name": "Butter Naan",
+      "qty": 4,
+      "unit_price": 6000,
+      "price": 24000
+    },
+    {
+      "name": "Tandoori Mushroom Platter with Mint Chutney",
+      "qty": 1,
+      "unit_price": 48000,
+      "price": 48000
+    },
+    {
+      "name": "Jeera Rice",
+      "qty": 1,
+      "unit_price": 22000,
+      "price": 22000
+    },
+    {
+      "name": "Sweet Lassi",
+      "qty": 2,
+      "unit_price": 12000,
+      "price": 24000
+    }
+  ],
+  "charges": [
+    {
+      "label": "Service Charge 10%",
+      "type": "service",
+      "amount": 19200
+    },
+    {
+      "label": "CGST 2.5%",
+      "type": "tax",
+      "amount": 5280
+    },
+    {
+      "label": "SGST 2.5%",
+      "type": "tax",
+      "amount": 5280
+    }
+  ],
+  "subtotal": 192000,
+  "grand_total": 221760
+}

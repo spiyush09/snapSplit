@@ -1,0 +1,49 @@
+{
+  "restaurant_name": "Cafe Mocha",
+  "items": [
+    {
+      "name": "Cold Coffee",
+      "qty": 2,
+      "unit_price": 18000,
+      "price": 36000
+    },
+    {
+      "name": "Veg Club Sandwich",
+      "qty": 1,
+      "unit_price": 22000,
+      "price": 22000
+    },
+    {
+      "name": "Paneer Tikka",
+      "qty": 1,
+      "unit_price": 32000,
+      "price": 32000
+    },
+    {
+      "name": "Masala Fries",
+      "qty": 1,
+      "unit_price": 15000,
+      "price": 15000
+    },
+    {
+      "name": "Brownie with Ice Cream",
+      "qty": 1,
+      "unit_price": 19000,
+      "price": 19000
+    }
+  ],
+  "charges": [
+    {
+      "label": "CGST 2.5%",
+      "type": "tax",
+      "amount": 3100
+    },
+    {
+      "label": "SGST 2.5%",
+      "type": "tax",
+      "amount": 3100
+    }
+  ],
+  "subtotal": 124000,
+  "grand_total": 130200
+}

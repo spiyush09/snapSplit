@@ -1,0 +1,53 @@
+{
+  "restaurant_name": "Dosa Corner",
+  "items": [
+    {
+      "name": "Masala Dosa",
+      "qty": 2,
+      "unit_price": 11000,
+      "price": 22000
+    },
+    {
+      "name": "Idli Vada",
+      "qty": 1,
+      "unit_price": 9000,
+      "price": 9000
+    },
+    {
+      "name": "Filter Coffee",
+      "qty": 3,
+      "unit_price": 4500,
+      "price": 13500
+    },
+    {
+      "name": "Rava Kesari",
+      "qty": 1,
+      "unit_price": 7500,
+      "price": 7500
+    }
+  ],
+  "charges": [
+    {
+      "label": "Discount 10%",
+      "type": "discount",
+      "amount": -5200
+    },
+    {
+      "label": "CGST",
+      "type": "tax",
+      "amount": 1170
+    },
+    {
+      "label": "SGST",
+      "type": "tax",
+      "amount": 1170
+    },
+    {
+      "label": "Round Off",
+      "type": "roundoff",
+      "amount": -40
+    }
+  ],
+  "subtotal": 52000,
+  "grand_total": 49100
+}
