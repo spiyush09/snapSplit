@@ -34,7 +34,7 @@ export function ReviewScreen() {
 
   return (
     <main className="mx-auto w-full max-w-app px-5 pb-40">
-      <ScreenHeader title="Check the items" step={1} back="/" />
+      <ScreenHeader title="Check the items" step={1} back="/start" />
 
       <label htmlFor="restaurant" className="sr-only">
         Restaurant name

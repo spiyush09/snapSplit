@@ -13,15 +13,12 @@ import { deleteHistoryEntry, loadHistory, restoreHistoryEntry } from '../lib/sto
 import type { HistoryEntry } from '../lib/types';
 import { useBillStore } from '../store/useBillStore';
 
-export function HomeScreen() {
+/** Start a scan from a photo or from the bundled sample bill. Shared by Home and the landing page. */
+export function useScanStarter() {
   const navigate = useNavigate();
-  const reduce = useReducedMotion();
   const startScan = useBillStore((s) => s.startScan);
   const toast = useToast((s) => s.show);
-  const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
   const [busy, setBusy] = useState(false);
-  const cameraRef = useRef<HTMLInputElement>(null);
-  const galleryRef = useRef<HTMLInputElement>(null);
 
   const begin = async (image: Blob) => {
     setBusy(true);
@@ -36,12 +33,6 @@ export function HomeScreen() {
     }
   };
 
-  const onFile = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (file) void begin(file);
-  };
-
   const onSample = async () => {
     try {
       const blob = await (await fetch(sampleBillUrl)).blob();
@@ -49,6 +40,24 @@ export function HomeScreen() {
     } catch {
       toast("Couldn't load the sample bill.");
     }
+  };
+
+  return { begin, onSample, busy };
+}
+
+export function HomeScreen() {
+  const navigate = useNavigate();
+  const reduce = useReducedMotion();
+  const toast = useToast((s) => s.show);
+  const { begin, onSample, busy } = useScanStarter();
+  const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
+
+  const onFile = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) void begin(file);
   };
 
   const onDelete = (entry: HistoryEntry) => {

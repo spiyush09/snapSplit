@@ -21,7 +21,7 @@ export function SummaryScreen() {
   const historyId = params.get('history');
   if (historyId) {
     const entry = getHistoryEntry(historyId);
-    return entry ? <SavedSummary entry={entry} /> : <Navigate to="/" replace />;
+    return entry ? <SavedSummary entry={entry} /> : <Navigate to="/start" replace />;
   }
   return <LiveSummary />;
 }
@@ -38,7 +38,7 @@ function LiveSummary() {
   );
   const payerId = s.payerId ?? s.youId;
 
-  if (!s.hasBill) return <Navigate to="/" replace />;
+  if (!s.hasBill) return <Navigate to="/start" replace />;
   if (s.people.length < 2 || unassignedItems(s.items, s.assignments, s.people).length > 0) return <Navigate to="/assign" replace />;
 
   const save = () => {
@@ -59,7 +59,7 @@ function LiveSummary() {
     saveHistoryEntry(entry);
     s.reset();
     toast('Saved. Start the next one.');
-    navigate('/', { replace: true });
+    navigate('/start', { replace: true });
   };
 
   return (
@@ -166,7 +166,7 @@ function SummaryBody(props: BodyProps) {
 
   return (
     <main className="mx-auto w-full max-w-app px-5 pb-16">
-      <ScreenHeader title="Here's the damage" step={readOnly ? undefined : 4} back={readOnly ? '/' : '/assign'} />
+      <ScreenHeader title="Here's the damage" step={readOnly ? undefined : 4} back={readOnly ? '/start' : '/assign'} />
       {readOnly && (
         <p className="-mt-3 mb-5 text-sub">
           {restaurantName || 'Untitled bill'} · <span className="num">{formatShortDateTime(createdAt)}</span>
@@ -328,7 +328,7 @@ function SummaryBody(props: BodyProps) {
   );
 }
 
-function PersonReceipt({
+export function PersonReceipt({
   share,
   person,
   youId,

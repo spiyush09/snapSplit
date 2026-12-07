@@ -86,7 +86,7 @@ describe('full flow', () => {
   it('scans the sample, adds 2 people, assigns items and shows totals that add up', async () => {
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={['/start']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>,
     );

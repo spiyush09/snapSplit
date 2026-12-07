@@ -4,16 +4,17 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Toast } from './components/Toast';
 import { AssignScreen } from './screens/AssignScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import { LandingScreen } from './screens/LandingScreen';
 import { PeopleScreen } from './screens/PeopleScreen';
 import { ReviewScreen } from './screens/ReviewScreen';
 import { ScanningScreen } from './screens/ScanningScreen';
 import { SummaryScreen } from './screens/SummaryScreen';
 import { useBillStore } from './store/useBillStore';
 
-/** Screens after /scan need a bill in the store; without one, go home. */
+/** Screens after /scan need a bill in the store; without one, go to the app home (/start). */
 function RequireBill({ children }: { children: ReactNode }) {
   const hasBill = useBillStore((s) => s.hasBill);
-  return hasBill ? <>{children}</> : <Navigate to="/" replace />;
+  return hasBill ? <>{children}</> : <Navigate to="/start" replace />;
 }
 
 /** Route change: fade in and slide 16px, 220ms ease-out. */
@@ -40,7 +41,8 @@ export default function App() {
     <>
       <AnimatePresence mode="wait" initial={false}>
         <Routes location={location} key={location.pathname}>
-          <Route path="/" element={<Page><HomeScreen /></Page>} />
+          <Route path="/" element={<Page><LandingScreen /></Page>} />
+          <Route path="/start" element={<Page><HomeScreen /></Page>} />
           <Route path="/scan" element={<Page><ScanningScreen /></Page>} />
           <Route path="/review" element={<RequireBill><Page><ReviewScreen /></Page></RequireBill>} />
           <Route path="/people" element={<RequireBill><Page><PeopleScreen /></Page></RequireBill>} />

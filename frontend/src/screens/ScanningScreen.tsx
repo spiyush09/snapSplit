@@ -55,7 +55,7 @@ export function ScanningScreen() {
     };
   }, [imageDataUrl, applyScan, navigate]);
 
-  if (!imageDataUrl) return <Navigate to="/" replace />;
+  if (!imageDataUrl) return <Navigate to="/start" replace />;
 
   return (
     <main className="mx-auto w-full max-w-app px-5 pb-12 pt-5">
@@ -95,7 +95,7 @@ export function ScanningScreen() {
                 icon={<RotateCcw size={18} />}
                 onClick={() => {
                   reset();
-                  navigate('/', { replace: true });
+                  navigate('/start', { replace: true });
                 }}
               >
                 Try another photo
