@@ -29,8 +29,13 @@ export function ScreenHeader({
           <Wordmark />
         )}
         {step !== undefined && (
-          <span className="num text-sm text-mute" aria-label={`Step ${step} of ${TOTAL_STEPS}`}>
-            {step} / {TOTAL_STEPS}
+          <span className="num text-sm text-mute">
+            <span aria-hidden>
+              {step} / {TOTAL_STEPS}
+            </span>
+            <span className="sr-only">
+              Step {step} of {TOTAL_STEPS}
+            </span>
           </span>
         )}
       </div>
@@ -45,7 +50,7 @@ export function ScreenHeader({
 /** "snapsplit" in Space Grotesk 700, lowercase, the dot of the i a small yellow square. */
 export function Wordmark({ className = '' }: { className?: string }) {
   return (
-    <span className={`inline-flex items-baseline text-xl font-bold tracking-[-0.02em] text-ink ${className}`} aria-label="snapsplit">
+    <span className={`inline-flex items-baseline text-xl font-bold tracking-[-0.02em] text-ink ${className}`} role="img" aria-label="snapsplit">
       <span aria-hidden>snapspl</span>
       <span aria-hidden className="relative">
         ı

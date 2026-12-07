@@ -10,7 +10,7 @@
   --border: #262626;
   --text: #fafafa;
   --text-2: #a1a1a1;
-  --text-3: #6b6b6b;
+  --text-3: #8a8a8a; /* raised from #6B6B6B for WCAG AA 4.5:1 contrast on --bg */
   --accent: #ffd60a;
   --accent-press: #e6c000;
   --on-accent: #0a0a0a;
@@ -100,7 +100,6 @@
     min-height: 48px;
   }
   .field:focus {
-    outline: none;
     border-color: var(--accent);
   }
   /* Inline edit fields look like text until focused */
@@ -112,7 +111,6 @@
     border-color: var(--border);
   }
   .inline-field:focus {
-    outline: none;
     border-color: var(--accent);
     background: var(--surface-2);
   }
