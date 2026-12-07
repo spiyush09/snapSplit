@@ -290,7 +290,7 @@ function SummaryBody(props: BodyProps) {
           <MessageCircle size={20} strokeWidth={2} aria-hidden />
           Share on WhatsApp
         </a>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 min-[440px]:grid-cols-2">
           <Button variant="secondary" icon={<Copy size={18} strokeWidth={1.75} />} onClick={onCopy}>
             Copy summary
           </Button>
