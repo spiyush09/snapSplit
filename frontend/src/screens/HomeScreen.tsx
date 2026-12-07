@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Camera, ChevronRight, ImageUp, Trash2 } from 'lucide-react';
+import { ArrowRight, Camera, ChevronRight, ImageUp, Trash2, X } from 'lucide-react';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import sampleBillUrl from '../assets/sample-bill.png';
@@ -9,6 +9,7 @@ import { Wordmark } from '../components/ScreenHeader';
 import { useToast } from '../components/Toast';
 import { blobToDataUrl, prepareUpload } from '../lib/api';
 import { formatShortDateTime } from '../lib/format';
+import { installOffer, useInstall } from '../lib/install';
 import { deleteHistoryEntry, loadHistory, restoreHistoryEntry } from '../lib/storage';
 import type { HistoryEntry } from '../lib/types';
 import { useBillStore } from '../store/useBillStore';
@@ -43,6 +44,32 @@ export function useScanStarter() {
   };
 
   return { begin, onSample, busy };
+}
+
+/** One dismissible line offering to install the app; hidden once installed, dismissed or not installable. */
+function InstallRow() {
+  const { event, installed, ios, dismissed, install, dismiss } = useInstall();
+  const offer = installOffer({ event, installed, ios });
+  if (!offer || dismissed) return null;
+  return (
+    <div className="mt-8 flex items-center gap-2 rounded-card border border-line bg-surface py-1 pl-4 pr-1">
+      <p className="min-w-0 flex-1 py-2 text-sm text-sub">
+        {offer === 'ios' ? (
+          <>Add SnapSplit to your home screen: tap Share, then "Add to Home Screen".</>
+        ) : (
+          <>Add SnapSplit to your home screen</>
+        )}
+      </p>
+      {offer === 'prompt' && (
+        <Button variant="secondary" className="min-h-[44px] shrink-0 px-3 text-sm" onClick={() => void install()}>
+          Install
+        </Button>
+      )}
+      <IconButton label="Dismiss install suggestion" onClick={dismiss}>
+        <X size={16} strokeWidth={2} />
+      </IconButton>
+    </div>
+  );
 }
 
 export function HomeScreen() {
@@ -119,6 +146,8 @@ export function HomeScreen() {
           </Button>
         </div>
       </section>
+
+      <InstallRow />
 
       <section aria-labelledby="recent-heading" className="mt-14">
         <h2 id="recent-heading" className="label">

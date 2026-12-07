@@ -32,6 +32,9 @@ export async function scanBill(image: Blob, signal?: AbortSignal): Promise<Scann
     res = await fetch('/api/scan', { method: 'POST', body: form, signal });
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      throw new ScanError("You're offline. Scanning needs an internet connection.", 0);
+    }
     throw new ScanError("Couldn't reach the server. Check your connection and try again.", 0);
   }
   if (!res.ok) {
