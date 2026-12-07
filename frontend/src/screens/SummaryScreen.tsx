@@ -360,7 +360,7 @@ function PersonReceipt({ share, person, youId, mode, index }: { share: PersonSha
               {share.charges.map((c) => (
                 <li key={c.chargeId} className="flex items-baseline justify-between gap-4 text-sm text-sub">
                   <span className="min-w-0">{c.label}</span>
-                  <MoneyText paise={c.amount} mode={mode} className={c.amount < 0 ? 'text-success/80' : ''} />
+                  <MoneyText paise={c.amount} mode={mode} className={c.amount < 0 ? 'text-success opacity-80' : ''} />
                 </li>
               ))}
             </ul>
