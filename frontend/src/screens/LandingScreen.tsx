@@ -174,7 +174,7 @@ export function LandingScreen() {
                 </div>
               )}
               {second && priya && (
-                <div className="relative -mt-1 ml-auto w-[88%] rotate-[2deg] shadow-[0_-12px_32px_rgba(0,0,0,0.55)]">
+                <div className="relative -mt-1 ml-auto w-[88%] rotate-[2deg]">
                   <PersonReceipt share={second} person={priya} youId={null} mode="paise" index={1} chargeTypes={EXAMPLE_TYPES} />
                 </div>
               )}
