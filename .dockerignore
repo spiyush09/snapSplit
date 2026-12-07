@@ -1,0 +1,11 @@
+**/node_modules
+**/.venv
+**/__pycache__
+**/tests
+.git
+**/dist
+backend/static
+backend/samples
+backend/scripts
+docs
+*.md
