@@ -275,7 +275,7 @@ export function ChargeRow({
           value={charge.type}
           onPointerDown={stopSwipe}
           onChange={(e) => onChange({ type: e.target.value as ChargeType })}
-          className="min-h-[44px] rounded-chip border border-transparent bg-surface-2 px-2 text-sm text-sub focus:border-accent focus:outline-none"
+          className={`tag tag-${charge.type} min-h-[44px] border border-transparent text-sm focus:border-accent`}
         >
           {CHARGE_TYPES.map((t) => (
             <option key={t.value} value={t.value}>

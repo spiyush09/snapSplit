@@ -13,7 +13,7 @@ import { formatINR, formatShortDateTime, fractionGlyph, isoDate, personLabel } f
 import { copyText, isValidUpiId, summaryText, upiLink, whatsappUrl } from '../lib/share';
 import { computeSplit, unassignedItems } from '../lib/split';
 import { getHistoryEntry, loadUpiId, saveHistoryEntry, saveUpiId } from '../lib/storage';
-import type { HistoryEntry, Person, PersonShare, RoundingMode, SplitResult } from '../lib/types';
+import type { Charge, ChargeType, HistoryEntry, Person, PersonShare, RoundingMode, SplitResult } from '../lib/types';
 import { useBillStore } from '../store/useBillStore';
 
 export function SummaryScreen() {
@@ -66,6 +66,7 @@ function LiveSummary() {
     <SummaryBody
       result={result}
       people={s.people}
+      charges={s.charges}
       youId={s.youId}
       restaurantName={s.restaurantName.trim() || null}
       createdAt={s.createdAt}
@@ -88,6 +89,7 @@ function SavedSummary({ entry }: { entry: HistoryEntry }) {
     <SummaryBody
       result={entry.result}
       people={entry.people}
+      charges={entry.charges}
       youId={entry.youId}
       restaurantName={entry.restaurantName}
       createdAt={entry.createdAt}
@@ -100,6 +102,8 @@ function SavedSummary({ entry }: { entry: HistoryEntry }) {
 interface BodyProps {
   result: SplitResult;
   people: Person[];
+  /** The bill's charges, to colour each charge line by its type. */
+  charges: Charge[];
   youId: string | null;
   restaurantName: string | null;
   createdAt: number;
@@ -121,6 +125,8 @@ function SummaryBody(props: BodyProps) {
   const [downloading, setDownloading] = useState(false);
 
   const byId = new Map(people.map((p) => [p.id, p]));
+  const chargeTypes = new Map<string, ChargeType>(props.charges.map((c) => [c.id, c.type]));
+  chargeTypes.set('rounding', 'roundoff');
   const sumOfTotals = result.shares.reduce((a, sh) => a + sh.total, 0);
   const exactTotal = result.billTotal;
   const roundedAway = mode === 'rupee' && sumOfTotals !== exactTotal;
@@ -194,7 +200,7 @@ function SummaryBody(props: BodyProps) {
       <div className="flex flex-col gap-4">
         {result.shares.map((share, i) => {
           const person = byId.get(share.personId);
-          return person ? <PersonReceipt key={share.personId} share={share} person={person} youId={youId} mode={mode} index={i} /> : null;
+          return person ? <PersonReceipt key={share.personId} share={share} person={person} youId={youId} mode={mode} index={i} chargeTypes={chargeTypes} /> : null;
         })}
       </div>
 
@@ -322,7 +328,21 @@ function SummaryBody(props: BodyProps) {
   );
 }
 
-function PersonReceipt({ share, person, youId, mode, index }: { share: PersonShare; person: Person; youId: string | null; mode: RoundingMode; index: number }) {
+function PersonReceipt({
+  share,
+  person,
+  youId,
+  mode,
+  index,
+  chargeTypes,
+}: {
+  share: PersonShare;
+  person: Person;
+  youId: string | null;
+  mode: RoundingMode;
+  index: number;
+  chargeTypes: Map<string, ChargeType>;
+}) {
   const reduce = useReducedMotion();
   return (
     <motion.div
@@ -362,8 +382,8 @@ function PersonReceipt({ share, person, youId, mode, index }: { share: PersonSha
             <Dashed className="my-3" />
             <ul className="flex flex-col gap-1">
               {share.charges.map((c) => (
-                <li key={c.chargeId} className="flex items-baseline justify-between gap-4 text-sm text-sub">
-                  <span className="min-w-0">{c.label}</span>
+                <li key={c.chargeId} className="flex items-center justify-between gap-4 text-sm text-sub">
+                  <span className={`tag tag-${chargeTypes.get(c.chargeId) ?? 'other'} min-w-0 text-xs`}>{c.label}</span>
                   <MoneyText paise={c.amount} mode={mode} className={c.amount < 0 ? 'text-success opacity-80' : ''} />
                 </li>
               ))}

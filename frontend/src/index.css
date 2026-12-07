@@ -16,6 +16,10 @@
   --on-accent: #0a0a0a;
   --danger: #ff5c5c;
   --success: #4ade80;
+  /* Secondary palette: solid fills and 1px borders only; text on fills is #0a0a0a. */
+  --coral: #ff7a5c;
+  --teal: #2dd4bf;
+  --sky: #60a5fa;
   --tooth: 8px;
   color-scheme: dark;
 }
@@ -134,4 +138,31 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* Outside @layer so the runtime-built tag-<type> class names are always emitted. */
+/* Charge-type tag: 8px-radius pill, 12% fill of the type colour, coloured text */
+.tag {
+  --tag: var(--text-3);
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  padding: 0.125rem 0.5rem;
+  color: var(--tag);
+  background: color-mix(in srgb, var(--tag) 12%, transparent);
+}
+.tag-tax {
+  --tag: var(--teal);
+}
+.tag-service {
+  --tag: var(--coral);
+}
+.tag-discount {
+  --tag: var(--success);
+}
+.tag-other {
+  --tag: var(--sky);
+}
+.tag-roundoff {
+  --tag: var(--text-3);
 }

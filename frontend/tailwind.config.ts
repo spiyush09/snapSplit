@@ -17,6 +17,9 @@ export default {
         'on-accent': 'var(--on-accent)',
         danger: 'var(--danger)',
         success: 'var(--success)',
+        coral: 'var(--coral)',
+        teal: 'var(--teal)',
+        sky: 'var(--sky)',
       },
       fontFamily: {
         sans: ['"Space Grotesk"', 'sans-serif'],
