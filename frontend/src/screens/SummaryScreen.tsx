@@ -200,7 +200,9 @@ function SummaryBody(props: BodyProps) {
 
       <div className="mt-6 flex items-baseline justify-between border-t border-line pt-4">
         <span className="font-semibold">Bill total</span>
-        <MoneyText paise={sumOfTotals} mode={mode} className="text-2xl font-bold" />
+        <span data-testid="bill-total">
+          <MoneyText paise={sumOfTotals} mode={mode} className="text-2xl font-bold" />
+        </span>
       </div>
       <p className="mt-1 flex items-center justify-end gap-1.5 text-sm text-success">
         <Check size={16} strokeWidth={2.5} aria-hidden /> Adds up exactly
@@ -328,11 +330,13 @@ function PersonReceipt({ share, person, youId, mode, index }: { share: PersonSha
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, delay: reduce ? 0 : index * 0.03 }}
     >
-      <ReceiptCard className="px-5 pt-4">
+      <ReceiptCard className="px-5 pt-4" data-testid="person-card">
         <div className="flex items-center gap-3">
           <Avatar name={person.name} color={person.color} size={40} />
           <h3 className="min-w-0 flex-1 truncate text-lg font-semibold">{personLabel(person, youId)}</h3>
-          <MoneyText paise={share.total} mode={mode} animateFrom="countUp" className="text-2xl font-bold text-accent" />
+          <span data-testid="person-total">
+            <MoneyText paise={share.total} mode={mode} animateFrom="countUp" className="text-2xl font-bold text-accent" />
+          </span>
         </div>
         <Dashed className="my-3" />
         {share.items.length === 0 ? (
