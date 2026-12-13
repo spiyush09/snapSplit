@@ -193,7 +193,7 @@ def normalise_tokens(tokens: list[OcrBox]) -> list[Piece]:
             and re.fullmatch(r"\d{2}", p.text)
             and prev.x1 is not None
             and p.x0 is not None
-            and (p.x0 - prev.x1) < max(prev.h, p.h, 10) * 0.6
+            and 0 <= (p.x0 - prev.x1) < max(prev.h, p.h, 10) * 0.6
         ):
             sign = -1 if prev.value < 0 else 1
             prev.value = prev.value + sign * int(p.text)
@@ -401,7 +401,7 @@ def _infer_qty(trailing: list[Piece], leading_qty: Optional[int]) -> tuple[Optio
     amount = nums[-1].value
     if len(nums) == 3:
         q, r = nums[0], nums[1]
-        if small_int(q, 999):
+        if small_int(q, 999) or (q.decimals and 0 < q.value <= 99900 and q.value % 100 == 0):
             qty = q.value // 100
             return qty, r.value, amount, qty * r.value == amount
         # e.g. HSN-ish leftovers: fall back to the two-number rule on the last two
@@ -467,7 +467,7 @@ def classify_line(line: OcrLine) -> LineInfo:
     if kind == "ignore":
         info.kind = "ignore"
         return info
-    if not kind and should_ignore(raw):
+    if not kind and should_ignore(re.sub(r"(?<=\d)\s*@\s*(?=\d)", " x ", raw)):
         info.kind = "ignore"
         return info
     if is_percent_only(pieces):
@@ -850,6 +850,10 @@ def validate(result: ScanResult) -> ScanResult:
                     break
 
     total = items_sum + sum(c.amount for c in result.charges)
+    if result.grand_total is None and result.subtotal is not None and abs(items_sum - result.subtotal) > MATCH_TOLERANCE:
+        warnings.append("Check the items against the printed subtotal.")
+    elif result.grand_total is None:
+        warnings.append("Check prices and charges against the receipt. No final total was detected.")
     if result.grand_total is not None and abs(total - result.grand_total) > MATCH_TOLERANCE:
         warnings.append(f"Items and charges add up to {format_rupees(total)} but bill total is {format_rupees(result.grand_total)}")
     result.warnings = warnings

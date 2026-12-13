@@ -382,3 +382,16 @@ def test_low_confidence_items_flagged_not_dropped():
     r = parse_lines(lines)
     assert len(r.items) == 1
     assert r.items[0].confidence < 0.6
+
+
+def test_quantity_and_whole_rupee_columns_in_one_box():
+    line = OcrLine([OcrBox("Tea 2 40 80", x_min=10, x_max=230, y_min=0, y_max=30)])
+    item = classify_line(line)
+    assert (item.qty, item.unit, item.amount) == (2, 4000, 8000)
+
+
+def test_pos_receipt_decimal_quantity_and_at_rate():
+    item = classify_line(OcrLine.from_text("Naan 4.00 60.00 240.00"))
+    assert (item.qty, item.unit, item.amount) == (4, 6000, 24000)
+    item = classify_line(OcrLine.from_text("Tea 2 @ 30.00"))
+    assert (item.qty, item.amount) == (2, 6000)

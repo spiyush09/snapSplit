@@ -144,3 +144,20 @@ def test_deskew_ignores_tiny_and_huge_angles():
 def test_load_image_rejects_junk():
     with pytest.raises(BadImageError):
         load_image(b"definitely not an image")
+
+
+def test_compressed_discount_receipt(client):
+    """A low-resolution minus sign can be read as a leading five."""
+    import cv2
+
+    image = cv2.imread(str(SAMPLES / "bill_discount.png"))
+    h, w = image.shape[:2]
+    small = cv2.resize(image, (480, round(h * 480 / w)), interpolation=cv2.INTER_AREA)
+    ok, encoded = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, 74])
+    assert ok
+    response = client.post("/api/scan", files={"file": ("small.jpg", encoded.tobytes(), "image/jpeg")})
+    assert response.status_code == 200
+    bill = response.json()
+    assert bill["charges"][0]["amount"] == -5200
+    assert bill["grand_total"] == 49100
+    assert bill["warnings"] == []
