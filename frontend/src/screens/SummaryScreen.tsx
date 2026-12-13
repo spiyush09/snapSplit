@@ -7,13 +7,13 @@ import { Avatar } from '../components/Avatar';
 import { Button, buttonClass } from '../components/Button';
 import { MoneyText } from '../components/MoneyText';
 import { Dashed, ReceiptCard } from '../components/ReceiptCard';
-import { ScreenHeader, Wordmark } from '../components/ScreenHeader';
+import { BillHeading, ScreenHeader, Wordmark } from '../components/ScreenHeader';
 import { useToast } from '../components/Toast';
 import { formatINR, formatShortDateTime, fractionGlyph, isoDate, personLabel } from '../lib/format';
 import { copyText, isValidUpiId, summaryText, upiLink, whatsappUrl } from '../lib/share';
 import { computeSplit, unassignedItems } from '../lib/split';
 import { getHistoryEntry, loadUpiId, saveHistoryEntry, saveUpiId } from '../lib/storage';
-import type { Charge, ChargeType, HistoryEntry, Person, PersonShare, RoundingMode, SplitResult } from '../lib/types';
+import type { Charge, HistoryEntry, Person, PersonShare, RoundingMode, SplitResult } from '../lib/types';
 import { useBillStore } from '../store/useBillStore';
 
 export function SummaryScreen() {
@@ -125,8 +125,6 @@ function SummaryBody(props: BodyProps) {
   const [downloading, setDownloading] = useState(false);
 
   const byId = new Map(people.map((p) => [p.id, p]));
-  const chargeTypes = new Map<string, ChargeType>(props.charges.map((c) => [c.id, c.type]));
-  chargeTypes.set('rounding', 'roundoff');
   const sumOfTotals = result.shares.reduce((a, sh) => a + sh.total, 0);
   const exactTotal = result.billTotal;
   const roundedAway = mode === 'rupee' && sumOfTotals !== exactTotal;
@@ -145,7 +143,7 @@ function SummaryBody(props: BodyProps) {
     setDownloading(true);
     try {
       const { toPng } = await import('html-to-image');
-      const options = { pixelRatio: 2, backgroundColor: '#0A0A0A', cacheBust: true };
+      const options = { pixelRatio: 2, backgroundColor: getComputedStyle(node).backgroundColor, cacheBust: true };
       let url: string;
       try {
         url = await toPng(node, options);
@@ -165,153 +163,157 @@ function SummaryBody(props: BodyProps) {
   };
 
   return (
-    <main className="mx-auto w-full max-w-app px-5 pb-16">
-      <ScreenHeader title="Here's the damage" step={readOnly ? undefined : 4} back={readOnly ? '/start' : '/assign'} />
-      {readOnly && (
-        <p className="-mt-3 mb-5 text-sub">
-          {restaurantName || 'Untitled bill'} · <span className="num">{formatShortDateTime(createdAt)}</span>
-        </p>
-      )}
+    <main className="app-workspace">
+      <ScreenHeader title="Here's the damage" step={readOnly ? undefined : 4} back={readOnly ? '/start' : '/assign'}
+        subtitle={readOnly ? formatShortDateTime(createdAt) : 'Review each share and send the split to your group.'} />
 
-      {!readOnly && props.onRoundingMode && (
-        <div role="radiogroup" aria-label="Rounding" className="mb-6 grid grid-cols-2 gap-1 rounded-btn bg-surface-2 p-1">
-          {(
-            [
-              ['paise', 'Exact paise'],
-              ['rupee', 'Round to ₹'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={mode === value}
-              onClick={() => props.onRoundingMode?.(value)}
-              className={`min-h-[44px] rounded-chip text-sm font-medium transition-colors ${
-                mode === value ? 'bg-accent text-on-accent' : 'text-sub hover:text-ink'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="flex flex-col gap-4">
-        {result.shares.map((share, i) => {
-          const person = byId.get(share.personId);
-          return person ? <PersonReceipt key={share.personId} share={share} person={person} youId={youId} mode={mode} index={i} chargeTypes={chargeTypes} /> : null;
-        })}
-      </div>
-
-      <div className="mt-6 flex items-baseline justify-between border-t border-line pt-4">
-        <span className="font-semibold">Bill total</span>
-        <span data-testid="bill-total">
-          <MoneyText paise={sumOfTotals} mode={mode} className="text-2xl font-bold" />
-        </span>
-      </div>
-      <p className="mt-1 flex items-center justify-end gap-1.5 text-sm text-success">
-        <Check size={16} strokeWidth={2.5} aria-hidden /> Adds up exactly
-      </p>
-      {roundedAway && (
-        <p className="mt-1 text-right text-sm text-sub">
-          Rounded to the nearest rupee. The exact bill is <span className="num">{formatINR(exactTotal)}</span>.
-        </p>
-      )}
-
-      <section aria-labelledby="who-paid" className="mt-10">
-        <h2 id="who-paid" className="h2 text-[1.375rem]">
-          Who paid?
-        </h2>
-        {readOnly ? (
-          <p className="mt-2 text-sub">{payer ? `${personLabel(payer, youId)} paid.` : 'Nobody marked as the payer.'}</p>
-        ) : (
-          <div role="radiogroup" aria-label="Who paid" className="mt-3 flex flex-wrap gap-2">
-            {people.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                role="radio"
-                aria-checked={payerId === p.id}
-                onClick={() => props.onPayer?.(p.id)}
-                className={`min-h-[44px] rounded-chip px-3 text-sm font-medium transition-colors ${
-                  payerId === p.id ? 'bg-accent text-on-accent' : 'bg-surface-2 text-sub hover:text-ink'
-                }`}
-              >
-                {personLabel(p, youId)}
-              </button>
-            ))}
+      <div className="workspace-grid summary-grid">
+        <div className="min-w-0">
+          <div className="summary-mobile-total">
+            <span className="truncate">{restaurantName || 'Bill total'}</span>
+            <MoneyText paise={sumOfTotals} mode={mode} />
           </div>
-        )}
+          {!readOnly && props.onRoundingMode && (
+            <div role="radiogroup" aria-label="Rounding" className="mb-6 grid grid-cols-2 gap-1 rounded-btn bg-surface-2 p-1">
+              {(
+                [
+                  ['paise', 'Exact paise'],
+                  ['rupee', 'Round to ₹'],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === value}
+                  onClick={() => props.onRoundingMode?.(value)}
+                  className={`min-h-[44px] rounded-btn text-sm font-medium transition-colors ${
+                    mode === value ? 'selected-segment' : 'text-ink hover:bg-surface-2'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
 
-        {payer && !readOnly && (
-          <div className="mt-5">
-            <label htmlFor="upi" className="label mb-2 block">
-              Payer's UPI ID
-            </label>
-            <input
-              id="upi"
-              value={payerUpi}
-              onChange={(e) => props.onPayerUpi?.(e.target.value)}
-              placeholder="name@bank"
-              inputMode="email"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              aria-invalid={payerUpi !== '' && !upiOk}
-              aria-describedby="upi-help"
-              className="field num"
-            />
-            <p id="upi-help" className={`mt-2 text-sm ${payerUpi !== '' && !upiOk ? 'text-danger' : 'text-mute'}`}>
-              {payerUpi !== '' && !upiOk ? "That doesn't look like a UPI ID (like name@okaxis)." : 'Saved on this device for next time.'}
+          <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            {result.shares.map((share, i) => {
+              const person = byId.get(share.personId);
+              return person ? <PersonReceipt key={share.personId} share={share} person={person} youId={youId} mode={mode} index={i} /> : null;
+            })}
+          </div>
+
+          <p className="mt-6 flex items-center justify-end gap-1.5 text-sm font-semibold text-success">
+            <Check size={16} aria-hidden /> Adds up exactly
+          </p>
+          {roundedAway && (
+            <p className="mt-1 text-right text-sm text-sub">
+              Rounded to the nearest rupee. The exact bill is <span className="num">{formatINR(exactTotal)}</span>.
             </p>
-          </div>
-        )}
-
-        {payer && upiOk && (
-          <ul className="mt-5 flex flex-col gap-3">
-            {result.shares
-              .filter((sh) => sh.personId !== payer.id && sh.total > 0)
-              .map((sh) => {
-                const debtor = byId.get(sh.personId);
-                if (!debtor) return null;
-                const link = upiLink({ upiId: payerUpi, payeeName: payer.name, amount: sh.total, restaurantName });
-                return (
-                  <li key={sh.personId} className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface p-4">
-                    <p className="min-w-0 flex-1">
-                      {personLabel(debtor, youId)} owes {personLabel(payer, youId)}{' '}
-                      <MoneyText paise={sh.total} mode={mode} className="font-semibold" />
-                    </p>
-                    <a href={link} className={buttonClass('primary', 'md')}>
-                      Pay via UPI
-                    </a>
-                    <UpiQr link={link} label={`UPI QR code for ${debtor.name} to pay ${payer.name}`} />
-                  </li>
-                );
-              })}
-          </ul>
-        )}
-      </section>
-
-      <section aria-label="Share" className="mt-10 flex flex-col gap-3">
-        <a href={whatsappUrl(text)} target="_blank" rel="noreferrer" className={buttonClass('primary', 'lg', 'w-full')}>
-          <MessageCircle size={20} strokeWidth={2} aria-hidden />
-          Share on WhatsApp
-        </a>
-        <div className="grid gap-3 min-[440px]:grid-cols-2">
-          <Button variant="secondary" icon={<Copy size={18} strokeWidth={1.75} />} onClick={onCopy}>
-            Copy summary
-          </Button>
-          <Button variant="secondary" icon={<Download size={18} strokeWidth={1.75} />} onClick={onDownload} disabled={downloading}>
-            {downloading ? 'Making image…' : 'Download image'}
-          </Button>
+          )}
         </div>
-        {props.onSave && (
-          <Button variant="ghost" className="self-start px-1" icon={<RotateCcw size={16} />} onClick={props.onSave}>
-            Save & start new
-          </Button>
-        )}
-      </section>
+        <div className="grid min-w-0 gap-4">
+          <section aria-labelledby="who-paid" className="bill-panel">
+            <BillHeading name={restaurantName} amount={sumOfTotals} mode={mode}>
+              Bill total · {people.length} people
+            </BillHeading>
+            <div className="panel-body">
+              <h2 id="who-paid" className="h2 text-[1.375rem]">
+                Who paid?
+              </h2>
+              {readOnly ? (
+                <p className="mt-2 text-sub">{payer ? `${personLabel(payer, youId)} paid.` : 'Nobody marked as the payer.'}</p>
+              ) : (
+                <div role="radiogroup" aria-label="Who paid" className="mt-3 flex flex-wrap gap-2">
+                  {people.map((p, index) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={payerId === p.id}
+                      onClick={() => props.onPayer?.(p.id)}
+                      className="assign-chip"
+                    >
+                      <Avatar name={p.name} index={index} selected={payerId === p.id} />
+                      <span className="truncate">{personLabel(p, youId)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {payer && !readOnly && (
+                <div className="mt-5">
+                  <label htmlFor="upi" className="label mb-2 block">
+                    Payer's UPI ID
+                  </label>
+                  <input
+                    id="upi"
+                    value={payerUpi}
+                    onChange={(e) => props.onPayerUpi?.(e.target.value)}
+                    placeholder="name@bank"
+                    inputMode="email"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    aria-invalid={payerUpi !== '' && !upiOk}
+                    aria-describedby="upi-help"
+                    className="field num"
+                  />
+                  <p id="upi-help" className={`mt-2 text-sm ${payerUpi !== '' && !upiOk ? 'text-danger' : 'text-mute'}`}>
+                    {payerUpi !== '' && !upiOk ? "That doesn't look like a UPI ID (like name@okaxis)." : 'Saved on this device for next time.'}
+                  </p>
+                </div>
+              )}
+
+              {payer && upiOk && (
+                <ul className="mt-5 flex flex-col gap-3">
+                  {result.shares
+                    .filter((sh) => sh.personId !== payer.id && sh.total > 0)
+                    .map((sh) => {
+                      const debtor = byId.get(sh.personId);
+                      if (!debtor) return null;
+                      const link = upiLink({ upiId: payerUpi, payeeName: payer.name, amount: sh.total, restaurantName });
+                      return (
+                        <li key={sh.personId} className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface p-4">
+                          <p className="min-w-0 flex-1">
+                            {personLabel(debtor, youId)} owes {personLabel(payer, youId)}{' '}
+                            <MoneyText paise={sh.total} mode={mode} className="font-semibold" />
+                          </p>
+                          <a href={link} className={buttonClass('secondary', 'md')}>
+                            Pay via UPI
+                          </a>
+                          <UpiQr link={link} label={`UPI QR code for ${debtor.name} to pay ${payer.name}`} />
+                        </li>
+                      );
+                    })}
+                </ul>
+              )}
+            </div>
+          </section>
+
+          <section aria-label="Share" className="app-panel share-panel flex flex-col gap-3">
+            <h2 className="panel-title">Share the split</h2>
+            <a href={whatsappUrl(text)} target="_blank" rel="noreferrer" className={buttonClass('primary', 'lg', 'w-full')}>
+              <MessageCircle size={20} aria-hidden />
+              Share on WhatsApp
+            </a>
+            <div className="grid gap-3 min-[480px]:max-lg:grid-cols-2 xl:grid-cols-2">
+              <Button variant="secondary" icon={<Copy size={18} />} onClick={onCopy}>
+                Copy summary
+              </Button>
+              <Button variant="secondary" icon={<Download size={18} />} onClick={onDownload} disabled={downloading}>
+                {downloading ? 'Making image…' : 'Download image'}
+              </Button>
+            </div>
+            {props.onSave && (
+              <Button variant="ghost" className="self-start px-1" icon={<RotateCcw size={16} />} onClick={props.onSave}>
+                Save & start new
+              </Button>
+            )}
+          </section>
+        </div>
+      </div>
 
       {/* Off-screen card that Download image turns into a PNG */}
       <div aria-hidden className="pointer-events-none fixed left-[-10000px] top-0">
@@ -334,14 +336,12 @@ export function PersonReceipt({
   youId,
   mode,
   index,
-  chargeTypes,
 }: {
   share: PersonShare;
   person: Person;
   youId: string | null;
   mode: RoundingMode;
   index: number;
-  chargeTypes: Map<string, ChargeType>;
 }) {
   const reduce = useReducedMotion();
   return (
@@ -350,12 +350,12 @@ export function PersonReceipt({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, delay: reduce ? 0 : index * 0.03 }}
     >
-      <ReceiptCard className="px-5 pt-4" data-testid="person-card">
+      <ReceiptCard className="person-receipt px-5 pt-4" data-testid="person-card">
         <div className="flex items-center gap-3">
-          <Avatar name={person.name} color={person.color} size={40} />
+          <Avatar name={person.name} index={index} />
           <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{personLabel(person, youId)}</h2>
           <span data-testid="person-total">
-            <MoneyText paise={share.total} mode={mode} animateFrom="countUp" className="text-2xl font-bold text-accent" />
+            <MoneyText paise={share.total} mode={mode} animateFrom="countUp" className="text-2xl font-bold text-ink" />
           </span>
         </div>
         <Dashed className="my-3" />
@@ -366,11 +366,12 @@ export function PersonReceipt({
             {share.items.map((it) => {
               const frac = fractionGlyph(it.fraction);
               return (
-                <li key={it.itemId} className="flex items-baseline justify-between gap-4 text-[15px]">
+                <li key={it.itemId} className="receipt-line text-[15px]">
                   <span className="min-w-0 text-ink">
                     {it.name || 'Item'}
                     {frac && <span className="num ml-1 text-sub">({frac})</span>}
                   </span>
+                  <span className="receipt-leader" aria-hidden />
                   <MoneyText paise={it.amount} mode={mode} />
                 </li>
               );
@@ -382,9 +383,10 @@ export function PersonReceipt({
             <Dashed className="my-3" />
             <ul className="flex flex-col gap-1">
               {share.charges.map((c) => (
-                <li key={c.chargeId} className="flex items-center justify-between gap-4 text-sm text-sub">
-                  <span className={`tag tag-${chargeTypes.get(c.chargeId) ?? 'other'} min-w-0 text-xs`}>{c.label}</span>
-                  <MoneyText paise={c.amount} mode={mode} className={c.amount < 0 ? 'text-success opacity-80' : ''} />
+                <li key={c.chargeId} className="receipt-line text-sm text-sub">
+                  <span className="min-w-0 text-xs text-sub">{c.label}</span>
+                  <span className="receipt-leader" aria-hidden />
+                  <MoneyText paise={c.amount} mode={mode} />
                 </li>
               ))}
             </ul>
@@ -400,7 +402,7 @@ function UpiQr({ link, label }: { link: string; label: string }) {
   const [svg, setSvg] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    QRCode.toString(link, { type: 'svg', margin: 1, color: { dark: '#0A0A0A', light: '#FAFAFA' } })
+    QRCode.toString(link, { type: 'svg', margin: 1, color: { dark: '#0B0B0B', light: '#F5F5F0' } })
       .then((s) => alive && setSvg(s))
       .catch(() => alive && setSvg(null));
     return () => {
@@ -433,12 +435,12 @@ const ExportCard = forwardRef<
         <p className="num text-sm text-mute">{formatShortDateTime(createdAt)}</p>
         <Dashed className="my-4" />
         <ul className="flex flex-col gap-2">
-          {result.shares.map((s) => {
+          {result.shares.map((s, index) => {
             const p = byId.get(s.personId);
             return p ? (
               <li key={s.personId} className="flex items-center justify-between gap-4">
                 <span className="flex items-center gap-2">
-                  <Avatar name={p.name} color={p.color} size={28} />
+                  <Avatar name={p.name} index={index} />
                   {personLabel(p, youId)}
                 </span>
                 <span className="num font-semibold">{formatINR(s.total, result.roundingMode)}</span>
@@ -449,7 +451,7 @@ const ExportCard = forwardRef<
         <Dashed className="my-4" />
         <div className="flex items-baseline justify-between">
           <span className="font-semibold">Bill total</span>
-          <span className="num text-2xl font-bold text-accent">{formatINR(total, result.roundingMode)}</span>
+          <span className="num text-2xl font-bold text-ink">{formatINR(total, result.roundingMode)}</span>
         </div>
         <div className="mt-6 flex justify-end">
           <Wordmark className="text-base" />

@@ -1,4 +1,5 @@
 import { motion, useReducedMotion, type PanInfo } from 'framer-motion';
+import { DishIcon } from './DishIcon';
 import { Minus, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type InputHTMLAttributes, type PointerEvent, type ReactNode } from 'react';
 import { paiseToInput, parseINR } from '../lib/format';
@@ -84,7 +85,7 @@ function RowMenu({ label, onDelete }: { label: string; onDelete: () => void }) {
         onClick={() => setOpen((o) => !o)}
         className="inline-flex h-11 w-11 items-center justify-center rounded-btn text-mute transition-colors hover:bg-surface-2 hover:text-ink"
       >
-        <MoreHorizontal size={18} strokeWidth={1.75} />
+        <MoreHorizontal size={18} />
       </button>
       {open && (
         <div role="menu" className="absolute right-0 top-11 z-20 min-w-[140px] rounded-chip border border-line bg-surface-2 p-1">
@@ -98,7 +99,7 @@ function RowMenu({ label, onDelete }: { label: string; onDelete: () => void }) {
             }}
             className="flex min-h-[44px] w-full items-center gap-2 rounded-chip px-3 text-sm text-danger hover:bg-surface"
           >
-            <Trash2 size={16} strokeWidth={1.75} /> Delete
+            <Trash2 size={16} /> Delete
           </button>
         </div>
       )}
@@ -106,7 +107,7 @@ function RowMenu({ label, onDelete }: { label: string; onDelete: () => void }) {
   );
 }
 
-/** A row you can swipe left to delete, with a red trash reveal behind it. */
+/** A row you can swipe left to delete, with a trash reveal behind it. */
 function SwipeRow({ index, onDelete, children }: { index: number; onDelete: () => void; children: ReactNode }) {
   const reduce = useReducedMotion();
   const onDragEnd = (_: unknown, info: PanInfo) => {
@@ -119,10 +120,10 @@ function SwipeRow({ index, onDelete, children }: { index: number; onDelete: () =
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: -40, transition: { duration: 0.15 } }}
       transition={{ duration: 0.18, delay: reduce ? 0 : Math.min(index, 12) * 0.03 }}
-      className="relative overflow-hidden"
+      className="relative overflow-hidden px-1 has-[[aria-expanded=true]]:z-10 has-[[aria-expanded=true]]:overflow-visible"
     >
       <div aria-hidden className="absolute inset-y-0 right-0 flex w-24 items-center justify-end pr-4 text-danger">
-        <Trash2 size={18} strokeWidth={1.75} />
+        <Trash2 size={18} />
       </div>
       <motion.div
         drag={reduce ? false : 'x'}
@@ -162,64 +163,69 @@ export function ItemRow({
 
   return (
     <SwipeRow index={index} onDelete={onDelete}>
-      <div className="flex items-center gap-1">
-        <label htmlFor={`item-name-${item.id}`} className="sr-only">
-          Item name
-        </label>
-        <input
-          id={`item-name-${item.id}`}
-          value={item.name}
-          placeholder="Item name"
-          autoFocus={autoFocus}
-          onPointerDown={stopSwipe}
-          onChange={(e) => onChange({ name: e.target.value })}
-          className="inline-field -ml-2 min-w-0 flex-1 font-medium"
-        />
-        {low && (
-          <span
-            role="img"
-            tabIndex={0}
-            aria-label="Double-check this one"
-            title="Double-check this one"
-            className="flex h-11 w-6 shrink-0 items-center justify-center"
-          >
-            <span className="h-2 w-2 rounded-full bg-accent" />
-          </span>
-        )}
-        <RowMenu label={label} onDelete={onDelete} />
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center rounded-chip bg-surface-2" role="group" aria-label={`Quantity of ${label}`}>
-          <button
-            type="button"
-            aria-label={`Decrease quantity of ${label}`}
-            disabled={item.qty <= 1}
-            onClick={() => setQty(item.qty - 1)}
-            className="flex h-11 w-11 items-center justify-center text-sub hover:text-ink disabled:text-mute"
-          >
-            <Minus size={14} strokeWidth={2} />
-          </button>
-          <span className="num w-6 text-center text-sm" aria-live="polite">
-            {item.qty}
-          </span>
-          <button
-            type="button"
-            aria-label={`Increase quantity of ${label}`}
-            disabled={item.qty >= 99}
-            onClick={() => setQty(item.qty + 1)}
-            className="flex h-11 w-11 items-center justify-center text-sub hover:text-ink disabled:text-mute"
-          >
-            <Plus size={14} strokeWidth={2} />
-          </button>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+        <div className="col-span-2 flex min-w-0 items-center gap-1 sm:col-span-1">
+          <DishIcon name={item.name} />
+          <label htmlFor={`item-name-${item.id}`} className="sr-only">
+            Item name
+          </label>
+          <input
+            id={`item-name-${item.id}`}
+            value={item.name}
+            placeholder="Item name"
+            autoFocus={autoFocus}
+            onPointerDown={stopSwipe}
+            onChange={(e) => onChange({ name: e.target.value })}
+            className="inline-field min-w-0 flex-1"
+          />
+          {low && (
+            <span
+              role="img"
+              tabIndex={0}
+              aria-label="Double-check this one"
+              title="Double-check this one"
+              className="flex h-11 w-6 shrink-0 items-center justify-center"
+            >
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+            </span>
+          )}
         </div>
-        <MoneyInput
-          aria-label={`Price of ${label} in rupees`}
-          value={item.price}
-          onValue={(price) =>
-            onChange({ price, unitPrice: item.qty > 1 && price % item.qty === 0 ? price / item.qty : item.qty === 1 ? price : null, confidence: 1 })
-          }
-          className="-mr-2 w-32"
-        />
+        <div className="flex min-w-0 items-center gap-1 sm:min-w-52">
+          <div className="flex items-center rounded-chip bg-surface-2" role="group" aria-label={`Quantity of ${label}`}>
+            <button
+              type="button"
+              aria-label={`Decrease quantity of ${label}`}
+              disabled={item.qty <= 1}
+              onClick={() => setQty(item.qty - 1)}
+              className="flex h-11 w-11 items-center justify-center text-sub hover:text-ink disabled:text-mute"
+            >
+              <Minus size={14} />
+            </button>
+            <span className="num w-6 text-center text-sm" aria-live="polite">
+              {item.qty}
+            </span>
+            <button
+              type="button"
+              aria-label={`Increase quantity of ${label}`}
+              disabled={item.qty >= 99}
+              onClick={() => setQty(item.qty + 1)}
+              className="flex h-11 w-11 items-center justify-center text-sub hover:text-ink disabled:text-mute"
+            >
+              <Plus size={14} />
+            </button>
+          </div>
+          <span className="edit-leader" aria-hidden />
+          <span className="currency-mark" aria-hidden>₹</span>
+          <MoneyInput
+            aria-label={`Price of ${label} in rupees`}
+            value={item.price}
+            onValue={(price) =>
+              onChange({ price, unitPrice: item.qty > 1 && price % item.qty === 0 ? price / item.qty : item.qty === 1 ? price : null, confidence: 1 })
+            }
+            className="w-20 min-w-0 shrink sm:w-24"
+          />
+        </div>
+        <RowMenu label={label} onDelete={onDelete} />
       </div>
     </SwipeRow>
   );
@@ -251,52 +257,56 @@ export function ChargeRow({
   const isDiscount = charge.type === 'discount';
   return (
     <SwipeRow index={index} onDelete={onDelete}>
-      <div className="flex items-center gap-1">
-        <label htmlFor={`charge-label-${charge.id}`} className="sr-only">
-          Charge name
-        </label>
-        <input
-          id={`charge-label-${charge.id}`}
-          value={charge.label}
-          placeholder="Charge name"
-          autoFocus={autoFocus}
-          onPointerDown={stopSwipe}
-          onChange={(e) => onChange({ label: e.target.value })}
-          className="inline-field -ml-2 min-w-0 flex-1"
-        />
-        <RowMenu label={label} onDelete={onDelete} />
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <label className="sr-only" htmlFor={`charge-type-${charge.id}`}>
-          Type of {label}
-        </label>
-        <select
-          id={`charge-type-${charge.id}`}
-          value={charge.type}
-          onPointerDown={stopSwipe}
-          onChange={(e) => onChange({ type: e.target.value as ChargeType })}
-          className={`tag tag-${charge.type} min-h-[44px] border border-transparent text-sm focus:border-accent`}
-        >
-          {CHARGE_TYPES.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-        <div className="flex items-center">
-          {isDiscount && (
-            <span className="num text-success" aria-hidden>
-              −
-            </span>
-          )}
-          <MoneyInput
-            aria-label={`${label} amount in rupees${isDiscount ? ', taken off the bill' : ''}`}
-            value={isDiscount ? Math.abs(charge.amount) : charge.amount}
-            allowNegative={charge.type === 'roundoff' || charge.type === 'other'}
-            onValue={(amount) => onChange({ amount })}
-            className={`-mr-2 w-32 ${isDiscount ? 'text-success' : ''}`}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+        <div className="col-span-2 flex min-w-0 items-center gap-1 sm:col-span-1">
+          <label htmlFor={`charge-label-${charge.id}`} className="sr-only">
+            Charge name
+          </label>
+          <input
+            id={`charge-label-${charge.id}`}
+            value={charge.label}
+            placeholder="Charge name"
+            autoFocus={autoFocus}
+            onPointerDown={stopSwipe}
+            onChange={(e) => onChange({ label: e.target.value })}
+            className="inline-field min-w-0 flex-1"
           />
         </div>
+        <div className="flex min-w-0 items-center gap-1 sm:min-w-52">
+          <label className="sr-only" htmlFor={`charge-type-${charge.id}`}>
+            Type of {label}
+          </label>
+          <select
+            id={`charge-type-${charge.id}`}
+            value={charge.type}
+            onPointerDown={stopSwipe}
+            onChange={(e) => onChange({ type: e.target.value as ChargeType })}
+            className="min-h-11 min-w-0 rounded-chip border border-line bg-surface-2 px-2 text-sm text-ink"
+          >
+            {CHARGE_TYPES.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+          <span className="edit-leader" aria-hidden />
+          <div className="flex min-w-0 shrink items-center">
+            {isDiscount && (
+              <span className="num text-sub" aria-hidden>
+                −
+              </span>
+            )}
+            <span className="currency-mark" aria-hidden>₹</span>
+            <MoneyInput
+              aria-label={`${label} amount in rupees${isDiscount ? ', taken off the bill' : ''}`}
+              value={isDiscount ? Math.abs(charge.amount) : charge.amount}
+              allowNegative={charge.type === 'roundoff' || charge.type === 'other'}
+              onValue={(amount) => onChange({ amount })}
+              className="w-20 min-w-0 sm:w-24"
+            />
+          </div>
+        </div>
+        <RowMenu label={label} onDelete={onDelete} />
       </div>
     </SwipeRow>
   );

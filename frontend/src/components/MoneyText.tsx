@@ -11,7 +11,7 @@ interface MoneyTextProps {
   animateFrom?: 'none' | 'countUp' | 'follow';
 }
 
-/** A ₹ amount, always in JetBrains Mono with tabular numbers. */
+/** A ₹ amount, with tabular numbers. */
 export function MoneyText({ paise, mode = 'paise', className = '', animateFrom = 'none' }: MoneyTextProps) {
   const reduce = useReducedMotion();
   const animated = animateFrom !== 'none' && !reduce;

@@ -6,6 +6,7 @@ WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
+COPY backend/samples/bill_cafe.expected.json /backend/samples/
 RUN npm run build
 
 # ---- Stage 2: the Python API, serving the build ----

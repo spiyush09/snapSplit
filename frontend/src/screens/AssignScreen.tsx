@@ -1,117 +1,113 @@
-import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Check, Users } from 'lucide-react';
+import { ArrowRight, Check, ReceiptIndianRupee, UsersRound } from 'lucide-react';
+import { DishIcon } from '../components/DishIcon';
+import { ScreenHeader, BillHeading } from '../components/ScreenHeader';
 import { useMemo } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { Avatar } from '../components/Avatar';
-import { BottomBar } from '../components/BottomBar';
 import { Button } from '../components/Button';
 import { MoneyText } from '../components/MoneyText';
+import { Avatar } from '../components/Avatar';
 import { PersonChip } from '../components/PersonChip';
-import { ScreenHeader } from '../components/ScreenHeader';
 import { useToast } from '../components/Toast';
 import { formatINR, personLabel } from '../lib/format';
-import { allocate, runningTotals, unassignedItems } from '../lib/split';
+import { billTotalOf, runningTotals, unassignedItems } from '../lib/split';
 import { useBillStore } from '../store/useBillStore';
 
 export function AssignScreen() {
   const navigate = useNavigate();
-  const reduce = useReducedMotion();
-  const { items, charges, people, assignments, youId, toggleAssign, toggleEveryone, splitEverythingEqually, setAssignments } =
-    useBillStore();
-  const toast = useToast((s) => s.show);
-
+  const { restaurantName, items, charges, people, assignments, youId, toggleAssign, toggleEveryone,
+    splitEverythingEqually, setAssignments } = useBillStore();
+  const toast = useToast(s => s.show);
   const totals = useMemo(() => runningTotals(items, charges, people, assignments), [items, charges, people, assignments]);
-  const left = useMemo(() => unassignedItems(items, assignments, people).length, [items, assignments, people]);
+  const left = unassignedItems(items, assignments, people).length;
+  const assigned = items.length - left;
 
   if (people.length < 2) return <Navigate to="/people" replace />;
 
-  const onSplitEqually = () => {
+  function onSplitEqually() {
     const previous = splitEverythingEqually();
     toast('Everything split equally.', { label: 'Undo', onClick: () => setAssignments(previous) });
-  };
+  }
 
   return (
-    <main className="mx-auto w-full max-w-app px-5 pb-56">
-      <ScreenHeader title="Who had what?" step={3} back="/people" />
+    <main className="app-workspace assign-page">
+      <ScreenHeader title="Who had what?" step={3} back="/people" subtitle="Pick one or more people for each item." />
 
-      <Button variant="secondary" block icon={<Users size={18} strokeWidth={1.75} />} onClick={onSplitEqually} className="mb-5">
-        Split everything equally
-      </Button>
-
-      <ul className="flex flex-col gap-3">
-        {items.map((item, i) => {
-          const who = (assignments[item.id] ?? []).filter((id) => people.some((p) => p.id === id));
-          const everyone = who.length === people.length;
-          const share = who.length > 1 ? Math.max(...allocate(item.price, who.map(() => 1))) : 0;
-          return (
-            <motion.li
-              key={item.id}
-              initial={reduce ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18, delay: reduce ? 0 : Math.min(i, 12) * 0.03 }}
-              className={`rounded-card border border-line bg-surface p-4 ${who.length === 0 ? 'border-l-accent' : ''}`}
-            >
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="min-w-0 font-medium">
-                  {item.name || `Item ${i + 1}`}
-                  {item.qty > 1 && <span className="num ml-2 text-sm text-mute">×{item.qty}</span>}
-                </p>
-                <MoneyText paise={item.price} className="shrink-0" />
+      <div className="assign-layout">
+        <section className="assign-list" data-group={people.length > 3} aria-labelledby="bill-items">
+          <div className="mobile-bill">
+            <ReceiptIndianRupee size={20} aria-hidden />
+            <span className="truncate">{restaurantName || 'Bill total'}</span>
+            <MoneyText paise={billTotalOf(items, charges)} />
+          </div>
+          <div className="assign-toolbar">
+            <h2 id="bill-items">Items <span>{items.length}</span></h2>
+            <Button variant="secondary" icon={<UsersRound size={17} />} onClick={onSplitEqually}>
+              Split everything equally
+            </Button>
+          </div>
+          <ul>
+            {items.map((item, i) => {
+              const who = people.filter(p => assignments[item.id]?.includes(p.id));
+              const name = item.name || `Item ${i + 1}`;
+              return (
+                <li key={item.id} className="assign-row">
+                  <DishIcon name={name} />
+                  <div className="dish-name">
+                    <h3>{name} {item.qty > 1 && <small>×{item.qty}</small>}</h3>
+                    <MoneyText paise={item.price} />
+                    {who.length > 1 && <span className="per-share">
+                      {item.price % who.length !== 0 && '≈ '}{formatINR(Math.round(item.price / who.length))} each
+                    </span>}
+                  </div>
+                  <div className="dish-people" role="group" aria-label={name}>
+                    {people.map((p, index) => (
+                      <PersonChip key={p.id} person={{ name: p.name, index }} label={personLabel(p, youId)}
+                        ariaLabel={`${p.name} had ${name}`} selected={who.includes(p)}
+                        onToggle={() => toggleAssign(item.id, p.id)} />
+                    ))}
+                    <PersonChip label="All" ariaLabel={`Everyone had ${name}`} selected={who.length === people.length}
+                      onToggle={() => toggleEveryone(item.id)} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+        <aside className="assign-summary" aria-label="Split summary">
+          <BillHeading name={restaurantName} amount={billTotalOf(items, charges)}>
+            {people.length} people · {items.length} {items.length === 1 ? 'item' : 'items'}
+          </BillHeading>
+          <div className="live-split">
+            <h2>Running totals</h2>
+            <ul aria-label="Running totals">
+              {people.map((person, index) => {
+                const count = items.filter(item => assignments[item.id]?.includes(person.id)).length;
+                return (
+                  <li key={person.id}>
+                    <Avatar name={person.name} index={index} />
+                    <div className="min-w-0">
+                      <p className="truncate">{personLabel(person, youId)}</p>
+                      <small>{count} {count === 1 ? 'item' : 'items'}</small>
+                    </div>
+                    <MoneyText paise={totals[person.id] ?? 0} animateFrom="follow" />
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="assign-progress">
+              <div aria-live="polite">
+                {left ? <span>{left} {left === 1 ? 'item' : 'items'} left</span> :
+                  <span className="text-success">All assigned <Check size={16} aria-hidden /></span>}
+                <span>{assigned} / {items.length}</span>
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {people.map((p) => (
-                  <PersonChip
-                    key={p.id}
-                    label={personLabel(p, youId)}
-                    ariaLabel={`${p.name} had ${item.name || `item ${i + 1}`}`}
-                    selected={who.includes(p.id)}
-                    onToggle={() => toggleAssign(item.id, p.id)}
-                  />
-                ))}
-                <PersonChip
-                  label="All"
-                  ariaLabel={`Everyone had ${item.name || `item ${i + 1}`}`}
-                  selected={everyone}
-                  onToggle={() => toggleEveryone(item.id)}
-                />
-              </div>
-              {who.length > 1 && (
-                <p className="num mt-2 text-sm text-mute">
-                  ÷ {who.length} · {formatINR(share)} each
-                </p>
-              )}
-            </motion.li>
-          );
-        })}
-      </ul>
-
-      <BottomBar>
-        <div className="-mx-5 mb-3 flex gap-4 overflow-x-auto px-5 pb-1" aria-label="Running totals">
-          {people.map((p) => (
-            <div key={p.id} className="flex shrink-0 items-center gap-2">
-              <Avatar name={p.name} color={p.color} size={28} />
-              <span className="sr-only">{personLabel(p, youId)}</span>
-              <MoneyText paise={totals[p.id] ?? 0} animateFrom="follow" className="text-sm" />
+              <progress value={assigned} max={items.length || 1} aria-label="Items assigned" />
             </div>
-          ))}
-        </div>
-        <div className="flex items-center gap-3">
-          <p className="min-w-0 flex-1 text-sm" aria-live="polite">
-            {left === 0 ? (
-              <span className="inline-flex items-center gap-1.5 text-success">
-                All assigned <Check size={16} strokeWidth={2.5} aria-hidden />
-              </span>
-            ) : (
-              <span className="text-sub">
-                <span className="num text-accent">{left}</span> {left === 1 ? 'item' : 'items'} left
-              </span>
-            )}
-          </p>
-          <Button size="lg" disabled={left > 0} onClick={() => navigate('/summary')} iconRight={<ArrowRight size={18} />}>
-            See the split
-          </Button>
-        </div>
-      </BottomBar>
+            <Button size="lg" block disabled={left > 0} onClick={() => navigate('/summary')}>
+              See the split <ArrowRight size={18} aria-hidden />
+            </Button>
+          </div>
+        </aside>
+      </div>
     </main>
   );
 }

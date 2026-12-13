@@ -53,7 +53,7 @@ export function Toast() {
                   action.onClick();
                   hide();
                 }}
-                className="min-h-[44px] rounded-chip px-3 font-semibold text-accent hover:bg-surface"
+                className="min-h-[44px] rounded-chip px-3 font-semibold text-ink underline hover:bg-surface"
               >
                 {action.label}
               </button>

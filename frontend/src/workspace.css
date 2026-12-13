@@ -1,0 +1,184 @@
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #191a1c;
+  --surface: #232528;
+  --raised: #303336;
+  --line: #404246;
+  --text: #f4f3ec;
+  --muted: #b8babd;
+  --yellow: #f2cb46;
+  --yellow-pressed: #ffdc68;
+  --paid: #89dcb3;
+  --danger: #ff9d98;
+}
+
+.nav-tools, .theme-toggle { display: flex; align-items: center; gap: .8rem; }
+.theme-toggle {
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  transition: background-color 180ms, transform 180ms;
+}
+.theme-toggle:hover { background: var(--raised); transform: rotate(-12deg); }
+.theme-toggle:active { transform: scale(.94); }
+[data-theme=dark] .theme-toggle { color: var(--yellow); }
+[data-theme=dark] :focus-visible { outline-color: #b19cee; }
+[data-theme=dark] .bg-red-50 { background: #442e2f; }
+[data-theme=dark] .bg-amber-50 { background: #403824; }
+[data-theme=dark] .sample-scanner::before { border-color: var(--yellow); }
+
+/* Keep the paper examples legible on their illustrated backgrounds. */
+.hero-example, .step-scene {
+  --text: #161610;
+  --surface: #fff;
+  --line: #dfded5;
+  --muted: #64635b;
+  color: var(--text);
+}
+[data-theme=dark] .step-scene { background-blend-mode: multiply; }
+[data-theme=dark] .scan-scene { background-color: #857443; }
+[data-theme=dark] .assign-scene { background-color: #60567e; }
+[data-theme=dark] .share-scene { background-color: #416e61; }
+[data-theme=dark] .step-scene :is(.split-message,.dish-picker,.scan-slip,.scan-slip::after) { background: #f4f2eb; }
+[data-theme=dark] .split-message::after { border-left-color: #f4f2eb; }
+.details-section .landing-section-title { text-align: center; font-size: clamp(2.3rem, 4.5vw, 3.75rem); }
+.detail .feature-icon {
+  background: #ffea98;
+  color: var(--black);
+  width: 3rem;
+  height: 3rem;
+  padding: .75rem;
+  border-radius: 1rem;
+  margin-bottom: .35rem;
+}
+.detail:nth-child(2) .feature-icon { background: #ded5ff; }
+.detail:nth-child(3) .feature-icon { background: #bdeedb; }
+.detail:nth-child(4) .feature-icon { background: #ffdbc5; }
+.detail-receipt, .detail-receipt.perforated::after { background: var(--raised); }
+.detail-receipt .receipt-leader { border-color: var(--muted); }
+
+.flow-steps { flex-shrink: 0; }
+.flow-header > div { min-width: 0; overflow-wrap: anywhere; }
+.panel-title { font-size: 1.28rem; font-weight: 740; letter-spacing: -.035em; }
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 .35rem;
+  border-radius: 99px;
+  vertical-align: middle;
+  background: var(--raised);
+  font-size: .84rem;
+  letter-spacing: normal;
+}
+.bill-panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--surface);
+  box-shadow: 0 5px 15px #45360606, 0 1px 2px #45360605;
+}
+.bill-panel .bill-heading { border-radius: 1.45rem 1.45rem 0 0; }
+.panel-body { padding: 1.75rem 1.5rem 1.5rem; }
+.panel-body .receipt-line { font-size: 1rem; margin-block: .35rem; }
+.panel-body .receipt-line:last-child { margin-bottom: 0; }
+.panel-body .receipt-line > :last-child { font-weight: 620; }
+.app-panel .field, .panel-body .field { background: var(--page); }
+.app-panel .field:focus, .panel-body .field:focus { background: var(--surface); }
+.bill-options button { position: relative; gap: 1.2rem; align-items: flex-start; }
+.bill-options button:not(:disabled):hover { transform: translateY(-2px); }
+.bill-options button:not(:disabled):active { transform: scale(.985); }
+.bill-options button svg { color: var(--black); }
+.bill-options .ticket-button:not(:disabled) { color: var(--black); }
+.bill-options .ticket-button svg { background: #fff9; }
+.bill-options small { display: block; margin-top: .12rem; font-size: .86rem; font-weight: 450; color: var(--muted); }
+.bill-options .ticket-button small { color: inherit; }
+.bill-options button::after {
+  content: '↗';
+  position: absolute;
+  right: 1.3rem;
+  top: 1rem;
+  font-size: 1.2rem;
+}
+.start-grid { align-items: stretch; }
+.history-panel { display: flex; flex-direction: column; }
+.empty-history { flex: 1; align-content: center; font-size: .9rem; }
+.empty-history svg { color: var(--black); background: #ffe998; box-shadow: 6px 5px 0 var(--raised); }
+.history-panel li button:first-child > svg:first-child { color: var(--muted); flex-shrink: 0; }
+.history-panel li button:first-child:hover .truncate { text-decoration: underline; }
+
+.restaurant-field { display: flex; align-items: center; gap: .5rem; padding-bottom: .85rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
+.restaurant-field svg { color: var(--muted); flex-shrink: 0; }
+.restaurant-field input { min-width: 0; font-weight: 720; letter-spacing: -.035em; }
+.edit-section ul { margin-block: .5rem; }
+.edit-section li + li { border-top: 1px solid var(--line); }
+.edit-section .dish-art { width: 2.55rem; height: 2.55rem; border-radius: .85rem; }
+.edit-section .dish-art svg { width: 1.2rem; }
+.edit-section .inline-field { font-size: 1rem; font-weight: 550; }
+.edit-section .edit-leader { border: 0; }
+.edit-section .currency-mark { color: var(--muted); font-size: 1rem; }
+.edit-section input[inputmode=decimal] { flex: 0 1 4.8rem; padding-inline: .25rem; font-weight: 650; }
+.edit-section select { width: 7rem; }
+.edit-section .add-row { font-size: .87rem; border-style: dashed; }
+.edit-section .add-row:hover { border-style: solid; }
+.people-editor .add-person { width: 3rem; height: 3rem; background: var(--yellow); color: var(--black); border-radius: 14px; }
+.people-editor .add-person:hover { background: var(--yellow-pressed); }
+.table-members { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1.25rem; }
+.empty-table { color: var(--muted); background: var(--page); font-size: .95rem; text-align: center; padding: 2rem 1rem; border-radius: 1rem; }
+.empty-table svg { margin: 0 auto .85rem; color: var(--black); background: #ded5ff; padding: .8rem; width: 3.35rem; height: 3.35rem; border-radius: 1.1rem; }
+.table-members .split-avatar, .group-avatars .split-avatar, .person-receipt .split-avatar { width: 2.65rem; height: 2.65rem; font-size: .9rem; }
+.group-avatars { display: flex; flex-wrap: wrap; gap: .45rem; }
+.person-receipt { border: 1px solid var(--line); border-bottom: 0; }
+.person-receipt > div:first-child { flex-wrap: wrap; row-gap: .35rem; }
+.person-receipt h2 { min-width: 4rem; }
+.person-receipt .num { letter-spacing: -.03em; }
+.person-receipt .receipt-line { padding-block: .18rem; }
+.assign-chip[aria-checked=true] { background: var(--text); color: var(--page); border-color: var(--text); }
+.share-panel button { padding-inline: .7rem; }
+.summary-mobile-total { display: none; }
+.photo-scanner { position: relative; max-width: min(86vw, 34rem); border: 1px solid var(--line); background: var(--surface); border-radius: 1.5rem; padding: .85rem; }
+.photo-scanner img { max-height: 52svh; border-radius: .9rem; object-fit: contain; }
+@media (prefers-reduced-motion: no-preference) {
+  .photo-scanner .sample-sweep { animation: sample-read 2.8s ease-in-out infinite; }
+}
+@media (max-width: 1023px) {
+  .app-workspace { max-width: 48rem; }
+  .summary-grid .bill-heading { display: none; }
+  .summary-mobile-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    padding: .85rem 1.25rem;
+    border-radius: 1rem;
+    background: var(--yellow);
+    color: var(--black);
+    font-weight: 650;
+  }
+  .summary-mobile-total .num { font-size: 1.25rem; font-weight: 760; }
+  .bottom-actions { background: var(--surface); box-shadow: 0 -8px 24px #38291408; }
+  .bill-panel .bill-heading { padding: 1.1rem 1.35rem; }
+  .bill-panel .bill-heading svg { width: 3rem; }
+}
+@media (max-width: 639px) {
+  .nav-tools { gap: .45rem; }
+  .site-header .nav-links { display: none; }
+  .bill-options button { gap: .8rem; align-items: center; }
+  .bill-options button::after { position: static; margin-left: auto; }
+  .bill-options small { font-size: .79rem; }
+  .edit-section .dish-art { width: 2.25rem; height: 2.25rem; }
+  .review-editor { padding: 1rem; }
+  .edit-section .inline-field { padding-inline: .25rem; }
+  .edit-section li { padding-inline: 0; }
+  .edit-section select { width: 6rem; }
+  .edit-section input[inputmode=decimal] { width: 4.25rem; }
+  .panel-body { padding-inline: 1.15rem; }
+  .table-members li { gap: .45rem; }
+  .table-members li > button { padding-inline: .45rem; }
+  .history-panel li { margin-inline: -.5rem; }
+}

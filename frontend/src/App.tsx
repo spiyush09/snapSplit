@@ -1,6 +1,7 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { SiteHeader } from './components/SiteHeader';
 import { Toast } from './components/Toast';
 import { AssignScreen } from './screens/AssignScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -17,15 +18,16 @@ function RequireBill({ children }: { children: ReactNode }) {
   return hasBill ? <>{children}</> : <Navigate to="/start" replace />;
 }
 
-/** Route change: fade in and slide 16px, 220ms ease-out. */
-function Page({ children }: { children: ReactNode }) {
+function Page({ children, landing = false }: { children: ReactNode; landing?: boolean }) {
+  const reduce = useReducedMotion();
   return (
     <motion.div
-      initial={{ opacity: 0, x: 16 }}
-      animate={{ opacity: 1, x: 0 }}
+      initial={reduce ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.22, ease: 'easeOut' }}
+      transition={{ duration: reduce ? 0 : 0.16, ease: 'easeOut' }}
     >
+      {!landing && <SiteHeader />}
       {children}
     </motion.div>
   );
@@ -41,7 +43,7 @@ export default function App() {
     <>
       <AnimatePresence mode="wait" initial={false}>
         <Routes location={location} key={location.pathname}>
-          <Route path="/" element={<Page><LandingScreen /></Page>} />
+          <Route path="/" element={<Page landing><LandingScreen /></Page>} />
           <Route path="/start" element={<Page><HomeScreen /></Page>} />
           <Route path="/scan" element={<Page><ScanningScreen /></Page>} />
           <Route path="/review" element={<RequireBill><Page><ReviewScreen /></Page></RequireBill>} />

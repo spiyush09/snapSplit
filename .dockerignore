@@ -5,7 +5,14 @@
 .git
 **/dist
 backend/static
-backend/samples
+backend/samples/*
+!backend/samples/bill_cafe.expected.json
 backend/scripts
 docs
 *.md
+SnapSplit.html
+**/*.tsbuildinfo
+**/.env*
+.aws
+.agents
+.codex

@@ -13,9 +13,9 @@ export function buttonClass(variant: ButtonVariant = 'primary', size: ButtonSize
   };
   const variants: Record<ButtonVariant, string> = {
     primary:
-      'bg-accent text-on-accent hover:brightness-105 active:scale-[0.97] active:bg-accent-press disabled:bg-surface-2 disabled:text-mute disabled:hover:brightness-100 disabled:active:scale-100',
+      'ticket-button',
     secondary:
-      'border border-line bg-transparent text-ink hover:border-accent active:scale-[0.97] disabled:text-mute disabled:hover:border-line',
+      'border border-line bg-transparent text-ink hover:bg-surface-2 active:scale-[0.97] disabled:text-mute disabled:hover:border-line',
     ghost: 'bg-transparent text-sub hover:text-ink disabled:text-mute',
   };
   return `${base} ${sizes[size]} ${variants[variant]} ${extra}`;
@@ -25,19 +25,17 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   icon?: ReactNode;
-  iconRight?: ReactNode;
   block?: boolean;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'primary', size = 'md', icon, iconRight, block, className = '', children, type = 'button', ...rest },
+  { variant = 'primary', size = 'md', icon, block, className = '', children, type = 'button', ...rest },
   ref,
 ) {
   return (
     <button ref={ref} type={type} className={buttonClass(variant, size, `${block ? 'w-full' : ''} ${className}`)} {...rest}>
       {icon}
       {variant === 'ghost' ? <span className="link-underline">{children}</span> : children}
-      {iconRight}
     </button>
   );
 });
@@ -45,7 +43,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Required: icon-only buttons need an accessible name. */
   label: string;
-  tone?: 'default' | 'danger' | 'accent';
+  tone?: 'default' | 'danger';
 }
 
 /** 44×44 icon-only button. */
@@ -53,7 +51,6 @@ export function IconButton({ label, tone = 'default', className = '', children, 
   const tones = {
     default: 'text-sub hover:bg-surface-2 hover:text-ink',
     danger: 'text-mute hover:bg-surface-2 hover:text-danger',
-    accent: 'bg-accent text-on-accent hover:brightness-105 active:bg-accent-press disabled:bg-surface-2 disabled:text-mute',
   };
   return (
     <button

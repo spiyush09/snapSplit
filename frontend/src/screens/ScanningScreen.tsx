@@ -1,11 +1,11 @@
-import { motion, useReducedMotion } from 'framer-motion';
-import { PenLine, RotateCcw } from 'lucide-react';
+import { useIsPresent, useReducedMotion } from 'framer-motion';
+import { Check, PenLine, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Banner } from '../components/Banner';
 import { Button } from '../components/Button';
-import { Wordmark } from '../components/ScreenHeader';
-import { ScanError, dataUrlToBlob, scanBill } from '../lib/api';
+import { ScreenHeader } from '../components/ScreenHeader';
+import { ScanError, dataUrlToBlob, fromResponse, scanBill } from '../lib/api';
 import type { ScannedBill } from '../lib/types';
 import { useBillStore } from '../store/useBillStore';
 
@@ -17,16 +17,56 @@ const inflight = new Map<string, Promise<ScannedBill>>();
 function scanOnce(dataUrl: string): Promise<ScannedBill> {
   let p = inflight.get(dataUrl);
   if (!p) {
-    p = dataUrlToBlob(dataUrl).then((blob) => scanBill(blob));
+    const scan = import.meta.env.MODE === 'artifact'
+      ? import('../lib/localScan').then(({ localScan }) => localScan(dataUrl))
+      : dataUrlToBlob(dataUrl).then(blob => scanBill(blob));
+    p = scan.finally(() => inflight.delete(dataUrl));
     inflight.set(dataUrl, p);
-    p.catch(() => inflight.delete(dataUrl));
   }
   return p;
 }
 
+// The standalone file has no OCR server. Its sample uses the bundled result.
+async function bundledSample(): Promise<ScannedBill> {
+  const { default: sample } = await import('../../../backend/samples/bill_cafe.expected.json');
+  return fromResponse({
+    ...sample,
+    items: sample.items.map((item, index) => ({ ...item, id: `item-${index}`, confidence: 1 })),
+    charges: sample.charges.map((charge, index) => ({ ...charge, id: `charge-${index}`, type: 'tax' })),
+    warnings: [],
+    processing_ms: 0,
+  });
+}
+
+// Vertical centers of the five printed dish names on sample-bill.png, in percent.
+const SAMPLE_ROWS = [48, 54, 57, 60, 63];
+
+function SampleScan({ image, count }: { image: string; count: number | null }) {
+  return (
+    <main className="sample-scan">
+      <div className="sample-scanner" aria-hidden>
+        <img src={image} alt="" />
+        {SAMPLE_ROWS.map((position, index) => (
+          <span className="sample-detection" key={position}
+            style={{ top: `${position}%`, animationDelay: `${680 + index * 130}ms` }} />
+        ))}
+        <span className="sample-sweep" />
+      </div>
+      <h1 aria-live="polite">
+        {count === null ? 'Reading sample bill…' : (
+          <><Check aria-hidden size={22} /> {count} {count === 1 ? 'item' : 'items'} detected</>
+        )}
+      </h1>
+    </main>
+  );
+}
+
 export function ScanningScreen() {
   const navigate = useNavigate();
+  const sample = useLocation().state?.sample === true;
   const reduce = useReducedMotion();
+  const present = useIsPresent();
+  const [count, setCount] = useState<number | null>(null);
   const imageDataUrl = useBillStore((s) => s.imageDataUrl);
   const applyScan = useBillStore((s) => s.applyScan);
   const startManual = useBillStore((s) => s.startManual);
@@ -35,15 +75,29 @@ export function ScanningScreen() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!imageDataUrl) return;
+    if (!imageDataUrl || !present) return;
     let alive = true;
-    const timer = setInterval(() => setStatus((s) => Math.min(s + 1, SCAN_STATUSES.length - 1)), STATUS_EVERY_MS);
-    scanOnce(imageDataUrl)
-      .then((bill) => {
+    const timer = sample ? undefined : setInterval(() => setStatus((s) => Math.min(s + 1, SCAN_STATUSES.length - 1)), STATUS_EVERY_MS);
+    const result = sample && import.meta.env.MODE === 'artifact' ? bundledSample() : scanOnce(imageDataUrl);
+    // Run the scan and its visual reveal together. A slow response never adds another full animation.
+    let revealTimer: number | undefined;
+    let reviewTimer: number | undefined;
+    const reveal = sample && !reduce
+      ? new Promise<void>(resolve => { revealTimer = window.setTimeout(resolve, 1650); })
+      : Promise.resolve();
+    Promise.all([result, reveal])
+      .then(([bill]) => {
         if (!alive) return;
-        inflight.delete(imageDataUrl);
-        applyScan(bill);
-        navigate('/review', { replace: true });
+        const openReview = () => {
+          applyScan(bill);
+          navigate('/review', { replace: true });
+        };
+        if (sample) {
+          setCount(bill.items.length);
+          reviewTimer = window.setTimeout(openReview, reduce ? 300 : 550);
+        } else {
+          openReview();
+        }
       })
       .catch((e: unknown) => {
         if (alive) setError(e instanceof ScanError ? e.message : 'Something went wrong reading the bill. Try again.');
@@ -51,72 +105,63 @@ export function ScanningScreen() {
       .finally(() => clearInterval(timer));
     return () => {
       alive = false;
+      clearTimeout(revealTimer);
+      clearTimeout(reviewTimer);
       clearInterval(timer);
     };
-  }, [imageDataUrl, applyScan, navigate]);
+  }, [imageDataUrl, applyScan, navigate, sample, reduce, present]);
 
   if (!imageDataUrl) return <Navigate to="/start" replace />;
+  if (sample && !error) return <SampleScan image={imageDataUrl} count={count} />;
+
+  if (!error) {
+    return (
+      <main className="sample-scan">
+        <div className="photo-scanner">
+          <img src={imageDataUrl} alt="The bill being scanned" />
+          <span className="sample-sweep" aria-hidden />
+        </div>
+        <h1 aria-live="polite">{SCAN_STATUSES[status]}</h1>
+        <Button variant="secondary" onClick={() => navigate('/start', { replace: true })}>Cancel</Button>
+      </main>
+    );
+  }
 
   return (
-    <main className="mx-auto w-full max-w-app px-5 pb-12 pt-5">
-      <header className="flex h-12 items-center">
-        <Wordmark />
-      </header>
-
-      <div className="relative mx-auto mt-6 w-fit overflow-hidden rounded-[12px] border border-line bg-surface">
-        <img
-          src={imageDataUrl}
-          alt="The bill being scanned"
-          className={`block max-h-[60vh] w-auto max-w-full object-contain ${error ? 'opacity-40' : ''}`}
-        />
-        {!error && !reduce && (
-          <motion.div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0"
-            initial={{ top: '0%' }}
-            animate={{ top: ['0%', '100%'] }}
-            transition={{ duration: 1.6, ease: 'easeInOut', repeat: Infinity }}
-          >
-            {/* faint glow trail fading under the line */}
-            <div className="-mt-12 h-12" style={{ background: 'linear-gradient(to bottom, transparent, rgba(255,214,10,0.18))' }} />
-            <div className="h-[2px] bg-accent" />
-          </motion.div>
-        )}
-      </div>
-
-      <div className="mt-8" aria-live="polite">
-        {error ? (
-          <>
-            <Banner tone="error">{error}</Banner>
-            <div className="mt-6 flex flex-col gap-3">
-              <Button
-                size="lg"
-                block
-                icon={<RotateCcw size={18} />}
-                onClick={() => {
-                  reset();
-                  navigate('/start', { replace: true });
-                }}
-              >
-                Try another photo
-              </Button>
-              <Button
-                size="lg"
-                variant="secondary"
-                block
-                icon={<PenLine size={18} strokeWidth={1.75} />}
-                onClick={() => {
-                  startManual();
-                  navigate('/review', { replace: true });
-                }}
-              >
-                Enter items manually
-              </Button>
-            </div>
-          </>
-        ) : (
-          <p className="text-center text-lg font-medium">{SCAN_STATUSES[status]}</p>
-        )}
+    <main className="app-workspace">
+      <ScreenHeader title="Check the photo" back="/start" subtitle="Try a well-lit photo with all four corners in view." />
+      <div className="workspace-grid">
+        <div className="app-panel">
+          <img src={imageDataUrl} alt="Uploaded receipt" className="mx-auto max-h-[50vh] rounded-chip object-contain" />
+        </div>
+        <div className="app-panel">
+          <Banner tone="error">{error}</Banner>
+          <div className="mt-6 flex flex-col gap-3">
+            <Button
+              size="lg"
+              block
+              icon={<RotateCcw size={18} />}
+              onClick={() => {
+                reset();
+                navigate('/start', { replace: true });
+              }}
+            >
+              Try another photo
+            </Button>
+            <Button
+              size="lg"
+              variant="secondary"
+              block
+              icon={<PenLine size={18} />}
+              onClick={() => {
+                startManual(imageDataUrl);
+                navigate('/review', { replace: true });
+              }}
+            >
+              Enter items manually
+            </Button>
+          </div>
+        </div>
       </div>
     </main>
   );

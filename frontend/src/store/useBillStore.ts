@@ -38,7 +38,7 @@ export interface BillState {
 
   startScan: (imageDataUrl: string) => void;
   applyScan: (bill: ScannedBill) => void;
-  startManual: () => void;
+  startManual: (imageDataUrl?: string) => void;
   setRestaurantName: (name: string) => void;
   addItem: () => string;
   updateItem: (id: string, patch: Partial<Item>) => void;
@@ -125,7 +125,8 @@ export const useBillStore = create<BillState>()(
           assignments: {},
         }),
 
-      startManual: () => set({ ...initial(), imageDataUrl: get().imageDataUrl, hasBill: true, createdAt: Date.now() }),
+      startManual: (imageDataUrl) =>
+        set({ ...initial(), imageDataUrl: imageDataUrl ?? null, hasBill: true, createdAt: Date.now() }),
 
       setRestaurantName: (restaurantName) => set({ restaurantName }),
 

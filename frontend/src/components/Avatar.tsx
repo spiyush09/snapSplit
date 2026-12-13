@@ -1,14 +1,12 @@
+import { Check } from 'lucide-react';
 import { initials } from '../lib/format';
 
-/** Round avatar with initials on one of the 8 muted colours. */
-export function Avatar({ name, color, size = 36, className = '' }: { name: string; color: string; size?: number; className?: string }) {
+const colors = ['#ded5ff', '#bdeedb', '#ffd7bc', '#cae5ff', '#ffe59b', '#ffcfe3'];
+
+export function Avatar({ name, index, selected }: { name: string; index: number; selected?: boolean }) {
   return (
-    <span
-      aria-hidden
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.36), backgroundColor: color }}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-ink ring-1 ring-inset ring-white/5 ${className}`}
-    >
-      {initials(name)}
+    <span className="split-avatar" style={{ backgroundColor: colors[index % colors.length] }} aria-hidden>
+      {selected ? <Check size={15} /> : initials(name)}
     </span>
   );
 }

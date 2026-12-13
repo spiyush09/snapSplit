@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -79,6 +79,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   vi.unstubAllGlobals();
 });
 
@@ -92,6 +93,9 @@ describe('full flow', () => {
     );
 
     await user.click(screen.getByRole('button', { name: /try a sample/i }));
+
+    expect(await screen.findByText('5 items detected')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Cafe Mocha')).not.toBeInTheDocument();
 
     // Review
     expect(await screen.findByRole('heading', { name: 'Check the items' }, { timeout: 5000 })).toBeInTheDocument();
@@ -132,4 +136,79 @@ describe('full flow', () => {
     await user.click(screen.getByRole('radio', { name: /round to/i }));
     await waitFor(() => expect(norm(screen.getByTestId('bill-total').textContent)).toBe('₹1,302'));
   });
+});
+
+it('updates the walkthrough shares when the fries change hands', async () => {
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <App />
+    </MemoryRouter>,
+  );
+  const picker = within(screen.getByRole('group', { name: 'Who had the fries?' }));
+  const preview = screen.getByRole('list', { name: 'Sample split with GST' });
+  for (const [name, rahul, priya] of [
+    ['Both', '₹703.50', '₹598.50'],
+    ['Rahul', '₹782.26', '₹519.74'],
+    ['Priya', '₹624.76', '₹677.24'],
+  ] as const) {
+    const option = picker.getByRole('button', { name });
+    await user.click(option);
+    expect(option).toHaveAttribute('aria-pressed', 'true');
+    expect(norm(preview.textContent)).toContain(rahul);
+    expect(norm(preview.textContent)).toContain(priya);
+  }
+});
+
+it('cancels the sample transition when leaving the scanner', async () => {
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <App />
+    </MemoryRouter>,
+  );
+  await user.click(screen.getAllByRole('button', { name: /try a sample/i })[0]!);
+  await screen.findByText('5 items detected');
+  await user.click(screen.getByRole('link', { name: /^split home$/i }));
+  await screen.findByRole('heading', { name: 'Start a split' });
+  // Wait past the reduced-motion confirmation timer.
+  await new Promise(resolve => setTimeout(resolve, 350));
+  expect(useBillStore.getState().hasBill).toBe(false);
+  expect(screen.getByRole('heading', { name: 'Start a split' })).toBeInTheDocument();
+});
+
+it('offers separate camera and upload inputs and sends uploaded receipts to review', async () => {
+  const user = userEvent.setup();
+  const { container } = render(
+    <MemoryRouter initialEntries={['/start']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <App />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole('button', { name: 'Take a photo' })).toBeEnabled();
+  expect(container.querySelector('input[capture="environment"]')).toHaveAttribute('accept', 'image/*');
+  const upload = container.querySelector<HTMLInputElement>('input[type=file]:not([capture])')!;
+  const clicked = vi.fn();
+  upload.addEventListener('click', clicked);
+  await user.click(screen.getByRole('button', { name: 'Upload image' }));
+  expect(clicked).toHaveBeenCalled();
+  await user.upload(upload, new File(['receipt'], 'receipt.jpg', { type: 'image/jpeg' }));
+  expect(await screen.findByDisplayValue('Cafe Mocha')).toBeInTheDocument();
+  expect(screen.getAllByPlaceholderText('Item name')).toHaveLength(5);
+});
+
+it('keeps the chosen theme across screen changes and saves it on this device', async () => {
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <App />
+    </MemoryRouter>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Switch to dark mode' }));
+  expect(document.documentElement.dataset.theme).toBe('dark');
+  expect(localStorage.getItem('snapsplit.theme')).toBe('dark');
+  await user.click(screen.getByRole('link', { name: 'Open app' }));
+  await screen.findByText('Start a split');
+  await user.click(screen.getByRole('button', { name: 'Switch to light mode' }));
+  expect(document.documentElement.dataset.theme).toBe('light');
+  expect(localStorage.getItem('snapsplit.theme')).toBe('light');
 });

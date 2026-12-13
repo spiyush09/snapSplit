@@ -1,32 +1,26 @@
 import type { Config } from 'tailwindcss';
 
-// Colours map to the CSS variables in src/index.css.
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        bg: 'var(--bg)',
+        bg: 'var(--page)',
         surface: 'var(--surface)',
-        'surface-2': 'var(--surface-2)',
-        line: 'var(--border)',
+        'surface-2': 'var(--raised)',
+        line: 'var(--line)',
         ink: 'var(--text)',
-        sub: 'var(--text-2)',
-        mute: 'var(--text-3)',
-        accent: { DEFAULT: 'var(--accent)', press: 'var(--accent-press)' },
-        'on-accent': 'var(--on-accent)',
+        sub: 'var(--muted)',
+        mute: 'var(--muted)',
+        accent: 'var(--yellow)',
+        'on-accent': 'var(--black)',
         danger: 'var(--danger)',
-        success: 'var(--success)',
-        coral: 'var(--coral)',
-        teal: 'var(--teal)',
-        sky: 'var(--sky)',
+        success: 'var(--paid)',
       },
       fontFamily: {
-        sans: ['"Space Grotesk"', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'monospace'],
+        sans: ['Archivo', 'system-ui', 'sans-serif'],
       },
-      borderRadius: { chip: '8px', btn: '12px', card: '12px' },
-      maxWidth: { app: '480px' },
+      borderRadius: { chip: '12px', btn: '999px', card: '22px' },
     },
   },
   plugins: [],

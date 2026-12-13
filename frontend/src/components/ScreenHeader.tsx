@@ -1,62 +1,62 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Check, ReceiptIndianRupee } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import logo from '../assets/logo.png';
 import { IconButton } from './Button';
+import type { RoundingMode } from '../lib/types';
+import { MoneyText } from './MoneyText';
 
-const TOTAL_STEPS = 4;
+const steps = ['Review', 'People', 'Assign', 'Summary'];
 
-/** Back button + screen title + step indicator ("2 / 4"). */
-export function ScreenHeader({
-  title,
-  step,
-  back,
-  right,
-}: {
-  title: ReactNode;
+export function ScreenHeader({ title, subtitle, step, back }: {
+  title: string;
+  subtitle?: ReactNode;
   step?: number;
   back?: string;
-  right?: ReactNode;
 }) {
   const navigate = useNavigate();
   return (
-    <header className="mb-6 pt-3">
-      <div className="flex h-12 items-center justify-between">
-        {back ? (
-          <IconButton label="Back" onClick={() => navigate(back)} className="-ml-3">
-            <ArrowLeft size={20} strokeWidth={1.75} />
-          </IconButton>
-        ) : (
-          <Wordmark />
-        )}
-        {step !== undefined && (
-          <span className="num text-sm text-mute">
-            <span aria-hidden>
-              {step} / {TOTAL_STEPS}
-            </span>
-            <span className="sr-only">
-              Step {step} of {TOTAL_STEPS}
-            </span>
-          </span>
-        )}
+    <header className="flow-header">
+      {back && <IconButton label="Back" onClick={() => navigate(back)}><ArrowLeft size={20} /></IconButton>}
+      <div>
+        <h1>{title}</h1>
+        {subtitle && <p>{subtitle}</p>}
       </div>
-      <div className="mt-3 flex items-end justify-between gap-4">
-        <h1 className="h2">{title}</h1>
-        {right}
-      </div>
+      {step && (
+        <ol className="flow-steps" aria-label="Bill split progress">
+          {steps.map((label, i) => (
+            <li key={label} aria-current={i + 1 === step ? 'step' : undefined}>
+              <span>{i + 1 < step ? <Check size={14} aria-hidden /> : i + 1}</span>{label}
+            </li>
+          ))}
+        </ol>
+      )}
     </header>
   );
 }
 
-/** "snapsplit" in Space Grotesk 700, lowercase, the dot of the i a small yellow square. */
-export function Wordmark({ className = '' }: { className?: string }) {
+export function BillHeading({ name, amount, children, mode }: { name: string | null; amount: number; children: ReactNode; mode?: RoundingMode }) {
   return (
-    <span className={`inline-flex items-baseline text-xl font-bold tracking-[-0.02em] text-ink ${className}`} role="img" aria-label="snapsplit">
-      <span aria-hidden>snapspl</span>
-      <span aria-hidden className="relative">
-        ı
-        <span className="absolute left-1/2 top-[0.2em] h-[0.2em] w-[0.2em] -translate-x-1/2 bg-accent" />
-      </span>
-      <span aria-hidden>t</span>
+    <div className="bill-heading">
+      <div>
+        <p>{name || 'Bill total'}</p>
+        <span data-testid="bill-total"><MoneyText paise={amount} mode={mode} /></span>
+        <small>{children}</small>
+      </div>
+      <ReceiptIndianRupee size={64} aria-hidden />
+    </div>
+  );
+}
+
+export function Wordmark({ className = '', markHeight = 37 }: { className?: string; markHeight?: number }) {
+  return (
+    <span className={`inline-flex items-center gap-2 text-2xl font-extrabold tracking-[-0.055em] text-ink ${className}`}>
+      <BrandMark height={markHeight} />
+      snapsplit
     </span>
   );
+}
+
+function BrandMark({ height = 32 }: { height?: number }) {
+  return <img src={logo} alt="" width={Math.round(height * 1470 / 1926)} height={height} />;
 }
