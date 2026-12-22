@@ -63,7 +63,7 @@
   max-width: 10rem;
   font-size: .88rem;
   font-weight: 580;
-  transition: background-color 160ms, border-color 160ms, transform 160ms;
+  transition: color 200ms, background-color 220ms, border-color 220ms, transform 200ms;
 }
 .assign-chip:last-child { padding-left: .8rem; }
 .assign-chip svg { flex-shrink: 0; }

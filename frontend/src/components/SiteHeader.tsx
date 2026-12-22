@@ -7,6 +7,13 @@ function ThemeToggle() {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
   const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
   function toggle() {
+    if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.startViewTransition(applyTheme);
+    } else {
+      applyTheme();
+    }
+  }
+  function applyTheme() {
     const theme = dark ? 'light' : 'dark';
     document.documentElement.dataset.theme = theme;
     const pageColor = getComputedStyle(document.documentElement).getPropertyValue('--page').trim();
@@ -53,7 +60,7 @@ export function SectionLink({ id, children, className }: { id: string; children:
         const section = document.getElementById(id);
         if (!section) return;
         event.preventDefault();
-        section.focus();
+        section.focus({ preventScroll: true });
         section.scrollIntoView();
       }}
     >

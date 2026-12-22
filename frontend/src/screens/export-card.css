@@ -1,0 +1,108 @@
+/* The exported ticket has its own palette, independent of the viewer's theme. */
+.export-card {
+  --text: #191913;
+  width: 540px;
+  padding: 34px 28px 40px;
+  color: var(--text);
+  line-height: normal;
+  background-color: #faf8f1;
+  background-image: linear-gradient(#e6dcbd35 50%, transparent 50%),
+    linear-gradient(90deg, #e6dcbd35 50%, transparent 50%);
+  background-size: 32px 32px, 32px 32px;
+}
+
+.export-ticket {
+  filter: drop-shadow(0 11px 12px #3b2c071a) drop-shadow(0 2px 2px #3b2c0709);
+}
+
+.export-ticket header {
+  display: flow-root;
+  min-height: 221px;
+  padding: 29px 32px 22px;
+  background: #ffd50a;
+  border-radius: 26px 26px 0 0;
+  mask: radial-gradient(circle at bottom left, transparent 10px, black 11px) intersect,
+    radial-gradient(circle at bottom right, transparent 10px, black 11px);
+}
+
+.export-ticket header img { float: right; margin: -1px -13px 0 6px; }
+.export-ticket h2 { font-size: 32px; letter-spacing: -1.35px; font-weight: 780; overflow-wrap: anywhere; }
+.export-ticket time { display: block; margin-top: 6px; color: #514211; font-size: 15px; font-weight: 500; }
+.export-label { font-size: 12px; letter-spacing: 1.6px; font-weight: 740; text-transform: uppercase; }
+.export-ticket header .export-label { margin: 34px 0 4px; }
+.export-ticket strong {
+  /* Wide totals clear the floating illustration instead of overlapping it. */
+  display: flow-root;
+  width: max-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 52px;
+  letter-spacing: -2.6px;
+  font-weight: 790;
+}
+
+.export-ticket section {
+  position: relative;
+  background: white;
+  padding: 26px 32px 0;
+  mask: radial-gradient(circle at top left, transparent 10px, black 11px) intersect,
+    radial-gradient(circle at top right, transparent 10px, black 11px);
+}
+
+.export-ticket section::before {
+  content: '';
+  position: absolute;
+  inset: 0 20px auto;
+  border-top: 2px dashed #a68a23;
+}
+
+.export-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #6d6c62;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 530;
+}
+
+.export-ticket li {
+  display: flex;
+  align-items: center;
+  min-height: 79px;
+  padding-block: 10px;
+  gap: 14px;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -.55px;
+  overflow-wrap: anywhere;
+}
+
+.export-ticket li + li { border-top: 1px solid #eeede7; }
+.export-ticket .split-avatar { width: 46px; height: 46px; font-size: 16px; font-weight: 740; }
+.export-ticket small { display: block; margin-top: 4px; color: #78776f; font-size: 13.5px; font-weight: 460; letter-spacing: 0; }
+.export-ticket b {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 25px;
+  letter-spacing: -.8px;
+  font-weight: 730;
+  font-variant-numeric: tabular-nums;
+}
+
+.export-ticket footer {
+  display: flex;
+  justify-content: center;
+  padding: 23px 0 28px;
+  margin-top: 12px;
+  border-top: 1.5px dashed #dad9cf;
+}
+
+.export-ticket::after {
+  content: '';
+  display: block;
+  height: 9px;
+  margin-top: -1px;
+  background: white;
+  mask: conic-gradient(from -45deg at bottom, black 90deg, transparent 0) 50% 0 / 17.28px 100%;
+}

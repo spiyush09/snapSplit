@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { useEffect, type ReactNode } from 'react';
+import { useLayoutEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { SiteHeader } from './components/SiteHeader';
 import { Toast } from './components/Toast';
@@ -20,24 +20,26 @@ function RequireBill({ children }: { children: ReactNode }) {
 
 function Page({ children, landing = false }: { children: ReactNode; landing?: boolean }) {
   const reduce = useReducedMotion();
+  // Reset only after the outgoing page has faded away.
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, []);
   return (
     <motion.div
       initial={reduce ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: reduce ? 0 : 0.16, ease: 'easeOut' }}
+      exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.12, ease: 'easeIn' } }}
+      transition={{ duration: reduce ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
     >
       {!landing && <SiteHeader />}
-      {children}
+      {/* Keep shared selection animations independent of the route exit. */}
+      <AnimatePresence>{children}</AnimatePresence>
     </motion.div>
   );
 }
 
 export default function App() {
   const location = useLocation();
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [location.pathname]);
 
   return (
     <>

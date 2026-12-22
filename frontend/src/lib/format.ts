@@ -58,12 +58,13 @@ export function initials(name: string): string {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** "7 Dec, 9:42 pm" */
-export function formatShortDateTime(ts: number): string {
+export function formatShortDateTime(ts: number, includeYear = false): string {
   const d = new Date(ts);
   const h = d.getHours();
   const hour12 = h % 12 === 0 ? 12 : h % 12;
   const minutes = String(d.getMinutes()).padStart(2, '0');
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${hour12}:${minutes} ${h < 12 ? 'am' : 'pm'}`;
+  const separator = includeYear ? ` ${d.getFullYear()} ·` : ',';
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}${separator} ${hour12}:${minutes} ${h < 12 ? 'am' : 'pm'}`;
 }
 
 /** "2026-12-07" in local time, for file names. */

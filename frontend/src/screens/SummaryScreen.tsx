@@ -1,9 +1,12 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import { Check, Copy, Download, MessageCircle, RotateCcw } from 'lucide-react';
+import { Check, Copy, Download, MessageCircle, RotateCcw, UsersRound } from 'lucide-react';
 import QRCode from 'qrcode';
 import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import mascot from '../assets/receipt-mascot.svg';
+import './export-card.css';
 import { Avatar } from '../components/Avatar';
+import { SelectionHighlight } from '../components/SelectionHighlight';
 import { Button, buttonClass } from '../components/Button';
 import { MoneyText } from '../components/MoneyText';
 import { Dashed, ReceiptCard } from '../components/ReceiptCard';
@@ -174,7 +177,7 @@ function SummaryBody(props: BodyProps) {
             <MoneyText paise={sumOfTotals} mode={mode} />
           </div>
           {!readOnly && props.onRoundingMode && (
-            <div role="radiogroup" aria-label="Rounding" className="mb-6 grid grid-cols-2 gap-1 rounded-btn bg-surface-2 p-1">
+            <div role="radiogroup" aria-label="Rounding" className="rounding-options mb-6 grid grid-cols-2 gap-1 rounded-btn bg-surface-2 p-1">
               {(
                 [
                   ['paise', 'Exact paise'],
@@ -187,17 +190,16 @@ function SummaryBody(props: BodyProps) {
                   role="radio"
                   aria-checked={mode === value}
                   onClick={() => props.onRoundingMode?.(value)}
-                  className={`min-h-[44px] rounded-btn text-sm font-medium transition-colors ${
-                    mode === value ? 'selected-segment' : 'text-ink hover:bg-surface-2'
-                  }`}
+                  className="selection-button min-h-[44px] rounded-btn text-sm font-medium text-ink"
                 >
+                  {mode === value && <SelectionHighlight group="rounding" />}
                   {label}
                 </button>
               ))}
             </div>
           )}
 
-          <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             {result.shares.map((share, i) => {
               const person = byId.get(share.personId);
               return person ? <PersonReceipt key={share.personId} share={share} person={person} youId={youId} mode={mode} index={i} /> : null;
@@ -233,8 +235,9 @@ function SummaryBody(props: BodyProps) {
                       role="radio"
                       aria-checked={payerId === p.id}
                       onClick={() => props.onPayer?.(p.id)}
-                      className="assign-chip"
+                      className="assign-chip selection-button"
                     >
+                      {payerId === p.id && <SelectionHighlight group="payer" />}
                       <Avatar name={p.name} index={index} selected={payerId === p.id} />
                       <span className="truncate">{personLabel(p, youId)}</span>
                     </button>
@@ -350,7 +353,7 @@ export function PersonReceipt({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, delay: reduce ? 0 : index * 0.03 }}
     >
-      <ReceiptCard className="person-receipt px-5 pt-4" data-testid="person-card">
+      <ReceiptCard className="person-receipt flex h-full flex-col px-5 pt-4" data-testid="person-card">
         <div className="flex items-center gap-3">
           <Avatar name={person.name} index={index} />
           <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{personLabel(person, youId)}</h2>
@@ -360,9 +363,9 @@ export function PersonReceipt({
         </div>
         <Dashed className="my-3" />
         {share.items.length === 0 ? (
-          <p className="text-sm text-mute">Nothing assigned.</p>
+          <p className="grow text-sm text-mute">Nothing assigned.</p>
         ) : (
-          <ul className="flex flex-col gap-1">
+          <ul className="flex grow flex-col gap-1">
             {share.items.map((it) => {
               const frac = fractionGlyph(it.fraction);
               return (
@@ -429,34 +432,39 @@ const ExportCard = forwardRef<
   const byId = new Map(people.map((p) => [p.id, p]));
   const total = result.shares.reduce((a, s) => a + s.total, 0);
   return (
-    <div ref={ref} className="w-[420px] bg-bg p-6 font-sans text-ink">
-      <ReceiptCard className="px-6 pt-6">
-        <p className="text-xl font-bold">{restaurantName || 'Untitled bill'}</p>
-        <p className="num text-sm text-mute">{formatShortDateTime(createdAt)}</p>
-        <Dashed className="my-4" />
-        <ul className="flex flex-col gap-2">
-          {result.shares.map((s, index) => {
-            const p = byId.get(s.personId);
-            return p ? (
-              <li key={s.personId} className="flex items-center justify-between gap-4">
-                <span className="flex items-center gap-2">
-                  <Avatar name={p.name} index={index} />
-                  {personLabel(p, youId)}
-                </span>
-                <span className="num font-semibold">{formatINR(s.total, result.roundingMode)}</span>
-              </li>
-            ) : null;
-          })}
-        </ul>
-        <Dashed className="my-4" />
-        <div className="flex items-baseline justify-between">
-          <span className="font-semibold">Bill total</span>
-          <span className="num text-2xl font-bold text-ink">{formatINR(total, result.roundingMode)}</span>
-        </div>
-        <div className="mt-6 flex justify-end">
-          <Wordmark className="text-base" />
-        </div>
-      </ReceiptCard>
+    <div ref={ref} className="export-card">
+      <div className="export-ticket">
+        <header>
+          <img src={mascot} alt="" width="161" height="161" />
+          <h2>{restaurantName || 'Untitled bill'}</h2>
+          <time>{formatShortDateTime(createdAt, true)}</time>
+          <div className="export-label">Bill total</div>
+          <strong>{formatINR(total, result.roundingMode)}</strong>
+        </header>
+        <section>
+          <div className="export-heading">
+            <span className="export-label">The split</span>
+            <span className="flex items-center gap-1.5"><UsersRound size={18} />{people.length} people</span>
+          </div>
+          <ul>
+            {result.shares.map((share, index) => {
+              const person = byId.get(share.personId);
+              if (!person) return null;
+              return (
+                <li key={share.personId}>
+                  <Avatar name={person.name} index={index} />
+                  <div>
+                    {personLabel(person, youId)}
+                    {total > 0 && <small>{(share.total * 100 / total).toFixed(1)}% of bill</small>}
+                  </div>
+                  <b>{formatINR(share.total, result.roundingMode)}</b>
+                </li>
+              );
+            })}
+          </ul>
+          <footer><Wordmark markHeight={31} className="text-[21px]" /></footer>
+        </section>
+      </div>
     </div>
   );
 });

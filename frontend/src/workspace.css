@@ -137,7 +137,8 @@
 .person-receipt h2 { min-width: 4rem; }
 .person-receipt .num { letter-spacing: -.03em; }
 .person-receipt .receipt-line { padding-block: .18rem; }
-.assign-chip[aria-checked=true] { background: var(--text); color: var(--page); border-color: var(--text); }
+.assign-chip[aria-checked=true] { color: var(--page); border-color: var(--text); }
+.assign-chip .selection-highlight { background: var(--text); }
 .share-panel button { padding-inline: .7rem; }
 .summary-mobile-total { display: none; }
 .photo-scanner { position: relative; max-width: min(86vw, 34rem); border: 1px solid var(--line); background: var(--surface); border-radius: 1.5rem; padding: .85rem; }

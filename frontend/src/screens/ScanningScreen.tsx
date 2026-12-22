@@ -38,17 +38,23 @@ async function bundledSample(): Promise<ScannedBill> {
   });
 }
 
-// Vertical centers of the five printed dish names on sample-bill.png, in percent.
-const SAMPLE_ROWS = [48, 54, 57, 60, 63];
+// Dish name centers and widths as percentages of sample-bill.png.
+const SAMPLE_ROWS = [
+  { top: 48.2, width: 22 },
+  { top: 54.2, width: 33 },
+  { top: 57.2, width: 24 },
+  { top: 60.2, width: 24 },
+  { top: 63.2, width: 43 },
+] as const;
 
 function SampleScan({ image, count }: { image: string; count: number | null }) {
   return (
     <main className="sample-scan">
       <div className="sample-scanner" aria-hidden>
         <img src={image} alt="" />
-        {SAMPLE_ROWS.map((position, index) => (
-          <span className="sample-detection" key={position}
-            style={{ top: `${position}%`, animationDelay: `${680 + index * 130}ms` }} />
+        {SAMPLE_ROWS.map(({ top, width }) => (
+          <span className="sample-detection" key={top}
+            style={{ top: `${top}%`, width: `${width}%`, animationDelay: `${660 + (top - SAMPLE_ROWS[0].top) * 33}ms` }} />
         ))}
         <span className="sample-sweep" />
       </div>

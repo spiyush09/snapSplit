@@ -3,6 +3,7 @@ import { ArrowRight, Plus, UsersRound, X } from 'lucide-react';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from '../components/Avatar';
+import { SelectionHighlight } from '../components/SelectionHighlight';
 import { billTotalOf } from '../lib/split';
 import { MoneyText } from '../components/MoneyText';
 import { BottomBar } from '../components/BottomBar';
@@ -124,10 +125,9 @@ export function PeopleScreen() {
                         aria-label={`Mark ${p.name} as you`}
                         aria-pressed={youId === p.id}
                         onClick={() => setYou(youId === p.id ? null : p.id)}
-                        className={`min-h-[44px] rounded-chip px-3 text-sm font-medium transition-colors ${
-                          youId === p.id ? 'border border-accent bg-accent text-on-accent' : 'border border-transparent bg-surface-2 text-sub hover:text-ink'
-                        }`}
+                        className="selection-button min-h-[44px] min-w-16 rounded-chip bg-surface-2 px-3 text-sm font-medium text-sub hover:text-ink"
                       >
+                        {youId === p.id && <SelectionHighlight group="you" />}
                         {youId === p.id ? 'You' : 'Me?'}
                       </button>
                       <IconButton label={`Remove ${p.name}`} tone="danger" onClick={() => removePerson(p.id)}>

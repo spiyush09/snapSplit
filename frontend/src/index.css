@@ -58,6 +58,11 @@
     outline-offset: 2px;
   }
 
+  button, a, input, select, textarea {
+    transition: color 200ms ease, background-color 200ms ease, border-color 200ms ease,
+      box-shadow 200ms ease, transform 240ms cubic-bezier(.22, 1, .36, 1);
+  }
+
   input, select, textarea {
     font: inherit;
   }
@@ -377,9 +382,9 @@
     min-height: 2.15rem;
     border-radius: 99px;
   }
-  .hero-mode button[aria-pressed=false] svg { display: none; }
-  .hero-mode button:hover { background: white; }
-  .hero-mode button[aria-pressed=true] { background: var(--yellow); }
+  .hero-mode button svg { transition: width 220ms ease, opacity 180ms ease, margin 220ms ease; }
+  .hero-mode button[aria-pressed=false] svg { width: 0; opacity: 0; margin-right: -0.3rem; }
+  .hero-mode button[aria-pressed=false]:hover { background: white; }
   .split-arrows {
     width: min(100%, 25rem);
     height: 4.8rem;
@@ -503,11 +508,26 @@
     color: #115139;
   }
 
-  .selected-segment {
-    border: 3px solid var(--surface);
+  .selection-button {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .selection-highlight {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
     background: var(--yellow);
+  }
+
+  .rounding-options .selection-highlight {
+    border: 3px solid var(--surface);
+  }
+
+  .selection-button[aria-checked=true], .selection-button[aria-pressed=true] {
     color: var(--black);
-    font-weight: 700;
   }
 
   .landing-section {
@@ -672,10 +692,11 @@
     border-radius: 0.8rem;
     font-size: 0.82rem;
     font-weight: 600;
-    transition: background-color 180ms, transform 180ms;
+    transition: color 200ms, border-color 200ms, transform 220ms ease-out;
   }
   .dish-options button:hover { transform: translateY(-3px); border-color: var(--text); }
-  .dish-options button[aria-pressed=true] { background: var(--text); color: white; border-color: var(--text); }
+  .dish-options button[aria-pressed=true] { color: white; border-color: var(--text); }
+  .dish-options .selection-highlight { background: var(--text); }
   .dish-price { margin-top: 0.75rem; color: var(--muted); font-size: 0.82rem; }
   .dish-check {
     position: absolute;
@@ -953,6 +974,10 @@
   72% { scale: 1.035; rotate: 1deg; }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
@@ -991,30 +1016,31 @@
 }
 .sample-detection, .sample-sweep {
   position: absolute;
-  left: 8.5%;
-  right: 10%;
-  transform: translateY(-50%);
+  pointer-events: none;
 }
 .sample-detection {
-  height: 2.85%;
-  background: #41be882b;
-  border: 1px solid #16936473;
-  border-radius: 4px;
+  left: 9.5%;
+  height: 1.25%;
+  transform: translateY(-16%) rotate(-0.6deg) skewX(-10deg);
+  border-radius: 2px;
+  background: var(--yellow);
+  mix-blend-mode: multiply;
+  opacity: .65;
 }
 .sample-sweep {
   height: 2px;
   left: 2%;
   right: 2%;
   border-radius: 99px;
-  background: #099d72;
-  box-shadow: 0 0 8px #00cb8e;
+  background: var(--yellow);
+  box-shadow: 0 1px 4px #ac750033;
   opacity: 0;
 }
 .sample-sweep::before {
   content: '';
   position: absolute;
   inset: -2.8rem 2.5% 0;
-  background: linear-gradient(transparent, #08ce8c35);
+  background: linear-gradient(transparent, #ffd30638);
 }
 .sample-scan h1 {
   display: flex;
@@ -1025,8 +1051,8 @@
   letter-spacing: -0.025em;
 }
 .sample-scan h1 svg {
-  color: #116e4a;
-  background: #c5f1db;
+  color: var(--black);
+  background: var(--yellow);
   border-radius: 50%;
   padding: 3px;
 }
@@ -1048,5 +1074,5 @@
 }
 @keyframes mark-item {
   from { clip-path: inset(0 100% 0 0); opacity: 0; }
-  to { clip-path: inset(0); opacity: 1; }
+  to { clip-path: inset(0); }
 }

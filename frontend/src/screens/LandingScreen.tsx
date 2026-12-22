@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from '
 import { Link } from 'react-router-dom';
 import cafeTable from '../assets/cafe-table.webp';
 import { Button, buttonClass } from '../components/Button';
+import { SelectionHighlight } from '../components/SelectionHighlight';
 import { MoneyText } from '../components/MoneyText';
 import { Dashed } from '../components/ReceiptCard';
 import { Wordmark } from '../components/ScreenHeader';
@@ -150,9 +151,11 @@ function ExampleSplit() {
               <button
                 key={String(option)}
                 type="button"
+                className="selection-button"
                 aria-pressed={equal === option}
                 onClick={() => setEqual(option)}
               >
+                {equal === option && <SelectionHighlight group="example-method" />}
                 <Check size={13} aria-hidden />
                 {option ? 'Equally' : 'By item'}
               </button>
@@ -256,7 +259,8 @@ function HowItWorks() {
               <strong id="dish-question">Who had the fries?</strong>
               <div className="dish-options">
                 {[...EXAMPLE_PEOPLE, { id: 'both', name: 'Both' }].map(({ id, name }) => (
-                  <button key={id} type="button" aria-pressed={choice === id} onClick={() => setChoice(id)}>
+                  <button key={id} type="button" className="selection-button" aria-pressed={choice === id} onClick={() => setChoice(id)}>
+                    {choice === id && <SelectionHighlight group="example-dish" />}
                     {id === 'both' ? <UsersRound size={22} aria-hidden /> :
                       <span aria-hidden><ExampleChips people={[id]} /></span>}
                     {name}
