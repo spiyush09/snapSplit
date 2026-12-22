@@ -11,3 +11,6 @@ backend/static/
 
 # Generated offline build
 /SnapSplit.html
+
+/backend/.models/
+/backend/.venv-easy/

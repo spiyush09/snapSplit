@@ -1,50 +1,45 @@
-"""The EasyOCR reader: loaded once per process and reused for every request."""
-
-from __future__ import annotations
-
+"""Select the OCR backend once at process startup. Inference stays local."""
 import os
 import threading
-from typing import Any
 
 import numpy as np
 
 from .models import OcrBox
+from .paddle_reader import PaddleReader
 
-_reader: Any = None
-_load_lock = threading.Lock()
-# PyTorch on CPU isn't safe to run concurrently on one reader, so inference is serialised.
-_infer_lock = threading.Lock()
+ENGINE = os.environ.get("SNAPSPLIT_OCR_ENGINE", "paddle").strip().lower()
+if ENGINE not in {"paddle", "easy"}:
+    raise ValueError("SNAPSPLIT_OCR_ENGINE must be 'paddle' or 'easy'")
+
+_paddle: PaddleReader | None = None
+_lock = threading.Lock()
 
 
-def get_reader() -> Any:
-    """Return the module-level EasyOCR reader, loading the English model on first call (CPU only)."""
-    global _reader
-    with _load_lock:
-        if _reader is None:
-            import easyocr  # heavy import (pulls in torch), so keep it lazy
+def _get_paddle() -> PaddleReader:
+    global _paddle
+    with _lock:
+        if _paddle is None:
+            _paddle = PaddleReader()
+        return _paddle
 
-            model_dir = os.environ.get("EASYOCR_MODULE_PATH")
-            kwargs = {"model_storage_directory": f"{model_dir}/model"} if model_dir else {}
-            _reader = easyocr.Reader(["en"], gpu=False, verbose=False, **kwargs)
-        return _reader
+
+def get_reader():
+    """Warm up the selected engine before accepting requests."""
+    if ENGINE == "easy":
+        from . import easy_reader
+        return easy_reader.get_reader()
+    return _get_paddle()
 
 
 def is_ready() -> bool:
-    """True once the model is in memory."""
-    return _reader is not None
+    if ENGINE == "easy":
+        from . import easy_reader
+        return easy_reader.is_ready()
+    return _paddle is not None
 
 
 def read_text(image: np.ndarray) -> list[OcrBox]:
-    """Run EasyOCR on a preprocessed grayscale image and return one OcrBox per detected text box."""
-    reader = get_reader()
-    with _infer_lock:
-        results = reader.readtext(image, detail=1, paragraph=False, mag_ratio=1.0)
-    boxes: list[OcrBox] = []
-    for corners, text, conf in results:
-        text = str(text).strip()
-        if not text:
-            continue
-        xs = [float(p[0]) for p in corners]
-        ys = [float(p[1]) for p in corners]
-        boxes.append(OcrBox(text, float(conf), min(xs), max(xs), min(ys), max(ys)))
-    return boxes
+    if ENGINE == "easy":
+        from . import easy_reader
+        return easy_reader.read_text(image)
+    return _get_paddle().read_text(image)

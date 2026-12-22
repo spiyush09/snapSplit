@@ -1,0 +1,4 @@
+# Install torch and torchvision from the CPU index first (see Makefile).
+-r requirements-common.txt
+easyocr==1.7.2
+opencv-python-headless==4.10.0.84

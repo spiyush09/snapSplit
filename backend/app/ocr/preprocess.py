@@ -8,7 +8,7 @@ Steps (each a separate function so they can be tested and tuned alone):
   denoise          light non-local-means to remove grain
   deskew           straighten when the text leans 0.5-15 degrees
 
-The result stays grayscale: EasyOCR reads cleaned grayscale better than a hard
+The result stays grayscale. Both readers accept this input without a hard
 black-and-white threshold, so we never binarise.
 """
 

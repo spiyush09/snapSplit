@@ -1,4 +1,4 @@
-"""API tests with FastAPI's TestClient. The sample-bill tests run the real EasyOCR pipeline (slow, ~10 s each)."""
+"""API tests with FastAPI's TestClient. The sample-bill tests run the configured OCR pipeline."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def edit_distance(a: str, b: str) -> int:
 
 @pytest.fixture(scope="module")
 def client():
-    with TestClient(app) as c:  # the lifespan loads the EasyOCR model once
+    with TestClient(app) as c:  # the lifespan loads the OCR model once
         yield c
 
 

@@ -37,9 +37,10 @@ log = logging.getLogger("snapsplit")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """Load the EasyOCR model once, before the first request (skippable for fast unit tests)."""
+    """Load the selected OCR model once, before the first request (skippable for fast unit tests)."""
     if os.environ.get("SNAPSPLIT_SKIP_MODEL_LOAD") != "1":
         await run_in_threadpool(reader.get_reader)
+        log.info("OCR reader ready (%s)", reader.ENGINE)
     yield
 
 

@@ -15,7 +15,7 @@ ChargeType = Literal["tax", "service", "discount", "roundoff", "other"]
 
 @dataclass
 class OcrBox:
-    """One EasyOCR text box. Coordinates may be None so tests can build lines from plain text."""
+    """One recognized text box. Coordinates may be None so tests can build lines from plain text."""
 
     text: str
     confidence: float = 1.0

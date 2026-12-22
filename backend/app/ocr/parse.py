@@ -17,7 +17,7 @@ from __future__ import annotations
 import difflib
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional
 
 from .models import ChargeType, LineInfo, OcrBox, OcrLine, ScanCharge, ScanItem, ScanResult
@@ -108,7 +108,15 @@ _LEADING_JUNK = re.compile(r"^[_:;'\"`~]+")
 
 
 def _clean_numeric_text(text: str) -> str:
+    # Some thermal printers use a dash between rupees and paise.
+    text = re.sub(r"(?i)^(INR|Rs\.?)\s*(\d+)\s*-\s*(\d{2})$", r"\1\2.\3", text)
     t = _CURRENCY.sub("", text)
+    t = re.sub(r"(?i)(\d%)((?:[csi]?gst|vat)\b)", r"\1 \2", t)
+    t = re.sub(r"(?i)^(g\.?\s*|grand\s*|sub\s*)tota[l1|\]]\s*:\s*(?=\d)", r"\1Total ", t)
+    t = re.sub(r"(?<=\d\.)Q(?=\d\b)", "0", t)
+    t = re.sub(r"^[+{](?=\d)", "", t)
+    t = re.sub(r"^~(?=0[.,])", "-", t)
+    t = re.sub(r"^(\d{1,2})[xX×](?=\d)", r"\1 x ", t)
     t = _PCT_SPLIT.sub(r"\1.\2%", t)
     # Only repair spacing if the token is essentially numeric; leave words alone.
     if re.fullmatch(r"[-−(]?\s*[\dOolIS][\dOolIS\s.,_]*\)?", t.strip()):
@@ -195,7 +203,7 @@ def normalise_tokens(tokens: list[OcrBox]) -> list[Piece]:
             and p.x0 is not None
             and 0 <= (p.x0 - prev.x1) < max(prev.h, p.h, 10) * 0.6
         ):
-            sign = -1 if prev.value < 0 else 1
+            sign = -1 if prev.value < 0 or prev.text.startswith("-") else 1
             prev.value = prev.value + sign * int(p.text)
             prev.text = f"{prev.text}.{p.text}"
             prev.decimals = True
@@ -258,9 +266,11 @@ TAX_WORDS = {"cgst", "sgst", "igst", "utgst", "gst", "vat", "cess"}
 CHARGE_PHRASES: list[tuple[str, ChargeType]] = [
     ("servicetax", "tax"),
     ("servicecharge", "service"),
+    ("staffwelfare", "service"),
     ("servicechg", "service"),
     ("servicechrg", "service"),
     ("roundoff", "roundoff"),
+    ("adjustments", "roundoff"),
     ("roundedoff", "roundoff"),
     ("rounding", "roundoff"),
     ("discount", "discount"),
@@ -292,6 +302,13 @@ def match_keyword(words: list[str]) -> tuple[str, Optional[ChargeType], int]:
     compact = "".join(w.replace("/", "") for w in words)
     wordset = set(words)
 
+    if compact == "gtotal":
+        return "total", None, 3
+    if "taxable" in compact:
+        if "cgst" in compact or "sgst" in compact or "igst" in compact:
+            return "charge", "tax", 0
+        if compact.endswith("taxabletotal"):
+            return "subtotal", None, 0
     if any(k in compact for k in ("taxable", "totalqty", "totalitem", "noofitem", "itemcount", "totalitems")):
         return "ignore", None, 0
     if any(_fuzzy_in(compact, k, 0.85) for k in SUBTOTAL_KEYS):
@@ -329,7 +346,6 @@ IGNORE_PATTERNS = [
     r"\bbill\s*no\b|\binvoice\b|\bkot\b|\btable\b",
     r"\b(tbl|tab|cover|pax|guests?)\s*(no)?\s*[:#.]",
     r"\bpan\s*(no|number|:)",
-    r"(?<![\d.,])[1-9]\d{2}\s?\d{3}(?![\d.,])",  # a 6-digit pin code
     r"\b(cashier|waiter|steward|captain|server|operator|user|biller|counter|terminal)\b",
     r"\b(dine\s*in|take\s*away|takeaway|parcel|home\s*delivery\s*order)\b",
     r"\b(thank|thanks|visit\s*again|welcome|have\s*a\s*nice|powered\s*by|software|e\s*&\s*o\s*e|goods\s*once)\b",
@@ -352,7 +368,13 @@ ADDRESS_RE = re.compile(
 SERIAL_HEADER_RE = re.compile(r"\b(s\.?\s*no|sr\.?\s*(no)?|sl\.?\s*no|#)\b", re.IGNORECASE)
 
 
-def should_ignore(text: str) -> bool:
+PIN_RE = re.compile(r"(?<![\d.,])[1-9]\d{2}\s?\d{3}(?![\d.,])")
+
+
+def should_ignore(text: str, *, in_table: bool = False) -> bool:
+    # Adjacent integer rate and amount columns can look like a spaced PIN.
+    if PIN_RE.search(text) and not (in_table and re.search(r"\b\d{3}\s+\d{3}$", text)):
+        return True
     return any(r.search(text) for r in IGNORE_RE)
 
 
@@ -444,7 +466,7 @@ def _misread_percent(pieces: list[Piece]) -> list[str]:
     return [f"{rate}%"] if 0 < float(rate) <= 30 else []
 
 
-def classify_line(line: OcrLine) -> LineInfo:
+def classify_line(line: OcrLine, *, in_table: bool = False, rate_first: bool = False) -> LineInfo:
     """Decide what one OCR line is: item, charge, subtotal, total, header, ignorable noise or plain text."""
     raw = line.text.strip()
     info = LineInfo(kind="empty", raw=raw, x0=line.x0, height=line.height, y=line.y if line.has_position else None)
@@ -453,9 +475,17 @@ def classify_line(line: OcrLine) -> LineInfo:
     confs = [b.confidence for b in line.boxes] or [1.0]
     info.conf = sum(confs) / len(confs)
 
-    pieces = normalise_tokens(line.boxes)
+    boxes = line.boxes
+    if in_table:
+        # One unit with identical rate and amount fused into one box.
+        repeated = re.fullmatch(r"1(\d+\.\d{1,2})\1", boxes[-1].text)
+        if repeated:
+            boxes = boxes[:-1] + [replace(boxes[-1], text=f"1 {repeated[1]} {repeated[1]}")]
+    pieces = normalise_tokens(boxes)
     words = _norm_words(pieces)
     kind, ctype, prio = match_keyword(words)
+    if re.search(r"\bTota[|\]](?=\s|$)", raw, re.I) and not kind:
+        kind, prio = "total", 3 if re.search(r"\bG[.,]?\s*Tota", raw, re.I) else 1
 
     # Registration numbers etc. win over everything ("GSTIN" contains "GST").
     if re.search(r"\bgst\s*i?n\b|\bgstin|\bgst\s*no\b|fssai", raw, re.IGNORECASE):
@@ -467,7 +497,7 @@ def classify_line(line: OcrLine) -> LineInfo:
     if kind == "ignore":
         info.kind = "ignore"
         return info
-    if not kind and should_ignore(re.sub(r"(?<=\d)\s*@\s*(?=\d)", " x ", raw)):
+    if not kind and should_ignore(re.sub(r"(?<=\d)\s*@\s*(?=\d)", " x ", raw), in_table=in_table):
         info.kind = "ignore"
         return info
     if is_percent_only(pieces):
@@ -481,6 +511,42 @@ def classify_line(line: OcrLine) -> LineInfo:
     trailing_nums = [p for p in trailing if p.kind == "num"]
     amount_piece = trailing_nums[-1] if trailing_nums else None
 
+    if rate_first and len(trailing_nums) == 3 and (not kind or ctype == "other"):
+        # Both orders multiply to the same total. Only the header distinguishes
+        # four servings at ₹150 from 150 servings at ₹4.
+        rate, count, amount = trailing_nums
+        if count.value % 100 == 0 and 0 < count.value <= 99900 and rate.value * (count.value // 100) == amount.value:
+            trailing = [count, rate, amount]
+            trailing_nums = trailing
+    if in_table and (not kind or ctype == "other") and len(trailing_nums) == 2 and amount_piece:
+        # A detector may merge the quantity and rate (e.g. 2145.00 290.00).
+        # Require an unambiguous split and exact multiplication.
+        rate = trailing_nums[0]
+        if rate.decimals and rate.value > amount_piece.value > 0:
+            splits = []
+            for n in (1, 2):
+                prefix = rate.text[:n]
+                unit = parse_price(rate.text[n:])
+                if prefix.isdigit() and unit and int(prefix) * unit == amount_piece.value:
+                    splits.append((int(prefix), unit))
+            if len(splits) == 1:
+                qty, unit = splits[0]
+                trailing = [Piece("num", str(qty), qty * 100), replace(rate, value=unit), amount_piece]
+                trailing_nums = trailing
+    # An itemized container can precede more food. Flat fees remain charges.
+    if in_table and ctype == "other" and len(trailing_nums) >= 2:
+        _, unit, amount, verified = _infer_qty(trailing, None)
+        if verified and amount and unit:
+            kind = ""
+    if kind == "charge" and ctype in ("tax", "roundoff") and amount_piece:
+        # One amount box ("29 33") lost its decimal separator.
+        split = re.fullmatch(r"(-?\d+)\s+(\d{2})", line.boxes[-1].text.strip())
+        if ctype == "roundoff" and re.fullmatch(r"0\d{2}", amount_piece.text):
+            amount_piece = replace(amount_piece, value=int(amount_piece.text))
+        if split and len(trailing_nums) == 2:
+            repaired = parse_price(".".join(split.groups()))
+            if repaired is not None:
+                amount_piece = replace(amount_piece, value=repaired)
     if kind in ("subtotal", "total", "charge", "tax_summary"):
         info.kind = kind
         info.charge_type = ctype
@@ -507,7 +573,7 @@ def classify_line(line: OcrLine) -> LineInfo:
     label_text = _label_from([p for p in label_pieces if p.kind != "x"])
     letters = sum(c.isalpha() for c in label_text)
 
-    if amount_piece is None or letters < 2:
+    if amount_piece is None or (letters < 2 and not (in_table and letters == 1 and label_text.isalpha() and amount_piece.decimals)):
         info.kind = "text"
         info.label = label_text
         return info
@@ -521,7 +587,8 @@ def classify_line(line: OcrLine) -> LineInfo:
             label_text = _label_from([p for p in label_pieces[1:] if p.kind != "x"])
 
     qty, unit, amount, verified = _infer_qty(trailing, leading_qty)
-    if len(trailing_nums) == 2 and qty == 1 and unit == amount and not verified and not trailing_nums[0].decimals:
+    if (len(trailing_nums) == 2 and qty == 1 and unit == amount and not verified
+            and not trailing_nums[0].decimals and trailing_nums[0].value > 100):
         # "Chicken 65 180.00": a whole number that is neither a qty nor a rate is part of the name
         label_text = f"{label_text} {trailing_nums[0].text}"
     info.kind = "item"
@@ -568,7 +635,8 @@ def clean_item_name(name: str) -> str:
             joined.append(w)
     name = " ".join(joined)
     name = re.sub(r"^(?:\d{1,3}[.)]?\s+)", "", name)  # leading serial number "1." / "01"
-    name = re.sub(r"^[\W_]+|[\W_]+$", "", name)
+    name = re.sub(r"^[\W_]+|[^\w)\]]+$", "", name)
+    name = re.sub(r"(?i)\b(\d+)[oO]{2}(?=gm?\b)", r"\g<1>00", name)
     name = re.sub(r"\s+", " ", name).strip()
     return title_case(name)
 
@@ -580,6 +648,8 @@ def clean_restaurant_name(name: str) -> str:
 
 def _charge_label(info: LineInfo) -> str:
     label = re.sub(r"\s+", " ", info.label).strip(" :-")
+    if info.charge_type == "tax":
+        label = re.sub(r"(?i)^.*?\b([csi]gst)\s+on\b.*$", r"\1", label)
     if not label:
         return {"tax": "Tax", "service": "Service charge", "discount": "Discount", "roundoff": "Round off"}.get(
             info.charge_type or "other", "Charge"
@@ -611,12 +681,147 @@ WRAP_DISTANCE = 1.5  # a wrapped name sits within 1.5 line heights above its ite
 TOP_FRACTION = 0.15  # the restaurant name is printed in the top 15% of the bill
 
 
+def _hsn_rows(lines: list[OcrLine]) -> list[OcrLine]:
+    """Remove separate commodity codes and reconnect prices displaced by skew."""
+    rows = []
+    pending = []
+    for line in lines:
+        boxes = line.boxes
+        code = next((i for i, box in enumerate(boxes[:2])
+                     if re.fullmatch(r"\d{6}|\d{8}", box.text)), None)
+        if code is not None:
+            boxes = boxes[:code] + boxes[code+1:]
+        if not boxes:
+            continue
+        # The last decimal digit can wrap into a separate OCR box.
+        if len(boxes) >= 2 and boxes[-1].text == "0" and re.fullmatch(r"\d+\.\d", boxes[-2].text):
+            boxes = boxes[:-1]
+        if code is not None and all(p.kind == "num" for p in normalise_tokens(boxes)):
+            pending = boxes
+            continue
+        if pending:
+            if boxes[-1].text == "0":
+                boxes = boxes[:-1]
+            if boxes and not re.search(r"\d$", boxes[-1].text):
+                boxes = boxes + pending
+            pending = []
+        rows.append(OcrLine(boxes))
+    return rows
+
+
+def _leading_qty_row(line: OcrLine, amount_x: float, height: float) -> OcrLine:
+    """Distinguish menu option numbers from prices in Qty / Description / Amount tables."""
+    boxes = line.boxes
+    if not boxes or boxes[-1].x_max is None:
+        return line
+    if boxes[-1].x_max < amount_x - height and re.fullmatch(r"\d{1,2}", boxes[-1].text):
+        # An option number in the description column has no payable amount.
+        return OcrLine([])
+    if len(boxes) >= 2 and boxes[-1].text == "0" and re.fullmatch(r"\d+", boxes[-2].text):
+        if boxes[-2].x_min is not None and boxes[-2].x_min >= amount_x:
+            boxes = boxes[:-1]
+    if height and boxes[0].height > 2 * height and re.fullmatch(r"[\dIlL]", boxes[0].text):
+        # The detector joined quantities from multiple rows into one tall box.
+        boxes = boxes[1:]
+    return OcrLine(boxes)
+
+
+def _headerless_rows(lines: list[OcrLine]) -> list[LineInfo]:
+    """Find a run of aligned prices before a subtotal when the table has no heading."""
+    infos = [classify_line(line) for line in lines]
+    end = next((i for i, info in enumerate(infos) if info.kind == "subtotal"), None)
+    if end is None or not any(info.kind == "charge" for info in infos[:end]):
+        return infos
+    priced = [i for i, line in enumerate(lines[:end]) if line.has_position and len(line.boxes) >= 2
+              and re.fullmatch(r"[\d,]+\.\d\d", line.boxes[-1].text)]
+    if len(priced) < 3:
+        return infos
+    start = priced[0]
+    height = _median([lines[i].height for i in priced])
+    edges = [lines[i].boxes[-1].x_max for i in priced]
+    if not height or any(edge is None for edge in edges) or max(edges) - min(edges) > height:
+        return infos
+    # Registration / table metadata mentioning GST can otherwise end the
+    # item section before it starts. Keep the text for merchant detection.
+    for row in infos[:start]:
+        if row.kind in ("charge", "item", "total"):
+            row.kind = "ignore"
+    for i in priced:
+        line = lines[i]
+        boxes = [b for b in line.boxes if not (
+            re.fullmatch(r"\d{5,8}", b.text) and any(
+                other is not b and other.x_min is not None and b.x_min is not None
+                and abs(other.x_min - b.x_min) < height / 2 for other in line.boxes))]
+
+        infos[i] = classify_line(OcrLine(boxes), in_table=True)
+        infos[i].notes.append("inferred_table")
+    return infos
+
+
+def _classify_receipt(lines: list[OcrLine]) -> list[LineInfo]:
+    """Use an explicit table header to scope rules that are unsafe in addresses."""
+    header = next((i for i, line in enumerate(lines) if HEADER_RE.search(line.text)
+                   and classify_line(line).kind == "header"), None)
+    if header is None:
+        return _headerless_rows(lines)
+    infos = [classify_line(line) for line in lines[:header+1]]
+    body = lines[header+1:]
+    rate_first = bool(re.search(r"\b(?:rate|price)\b.*\b(?:qty|quantity)\b", lines[header].text, re.I))
+    amount_x = None
+    if len(lines[header].boxes) == 3 and re.match(r"qty\s+(?:description|item)\s+(?:amount|amt)\b", lines[header].text, re.I):
+        if lines[header].boxes[1].x_min is not None:
+            amount_x = lines[header].boxes[-1].x_min
+    hsn_column = next((b.x_min for b in lines[header].boxes if re.match(r"HSN", b.text, re.I)), None)
+    hsn = bool(re.search(r"\bHSN\b", lines[header].text, re.I))
+    hsn_codes = hsn and any(re.fullmatch(r"\d{6}|\d{8}", b.text)
+                            for row in body for b in row.boxes[:2])
+    if hsn_codes:
+        end = next((i for i, line in enumerate(body)
+                    if classify_line(line).kind in ("subtotal", "total")), len(body))
+        body = _hsn_rows(body[:end]) + body[end:]
+    in_table = True
+    for index, line in enumerate(body):
+        if in_table and amount_x is not None:
+            line = _leading_qty_row(line, amount_x, lines[header].height or 0)
+        if in_table and hsn_column is not None:
+            # Ignore stray digits read in the description column. A wrapped
+            # word can look like a quantity when its last letter sits alone.
+            left = [b for b in line.boxes if b.x_max is not None and b.x_max < hsn_column]
+            if left and re.fullmatch(r"\d", left[-1].text):
+                line = OcrLine([b for b in line.boxes if b is not left[-1]])
+        info = classify_line(line, in_table=in_table, rate_first=in_table and rate_first)
+        if (info.kind == "ignore" and re.search(r"total\s*qty.*\bsub\b", line.text, re.I)
+                and index+1 < len(body) and body[index+1].text.lower() == "total"):
+            info = classify_line(OcrLine([OcrBox("Subtotal"), line.boxes[-1]]))
+        if info.kind in ("subtotal", "total"):
+            in_table = False
+        if (in_table and amount_x is not None and info.kind == "text" and line.x0 is not None
+                and line.x0 >= lines[header].boxes[1].x_min - (info.height or 0) / 2):
+            # An unpriced entry in a leading-quantity grid must not become
+            # the prefix of the next paid item.
+            info.kind = "ignore"
+        if in_table and info.kind == "text" and infos[-1].kind == "item":
+            prev = infos[-1]
+            # Multi-line HSN descriptions and long all-caps labels often have
+            # the figures on their first line, with the tail flush left.
+            aligned = (prev.x0 is not None and info.x0 is not None and info.height
+                       and abs(info.x0-prev.x0) < info.height * 0.5
+                       and info.y - prev.y < info.height * 2)
+            if hsn_codes or (aligned and len(prev.label) >= 10 and prev.label.isupper()
+                       and info.label.isupper() and not info.label.endswith(")")):
+                prev.label += " " + info.label
+                continue
+        infos.append(info)
+    return infos
+
+
 def parse_lines(lines: list[OcrLine]) -> ScanResult:
     """Turn OCR lines into a bill: items, charges, subtotal, grand total, restaurant name, warnings.
 
     Pure function (no OCR inside). Raises NoTextFound when no items are found.
     """
-    infos = [classify_line(ln) for ln in lines]
+    infos = _classify_receipt(lines)
+    first_header = next((i for i, row in enumerate(infos) if row.kind == "header"), 0)
     line_h = _median([i.height for i in infos if i.height]) or None
 
     items: list[_Draft] = []
@@ -626,6 +831,8 @@ def parse_lines(lines: list[OcrLine]) -> ScanResult:
     grand: Optional[tuple[int, int]] = None  # (priority, amount)
     plain_totals: list[tuple[int, int]] = []  # (index, amount) of plain "Total" lines
     warnings: list[str] = []
+    if any("inferred_table" in row.notes for row in infos):
+        warnings.append("No item header detected. Check names and quantities against the receipt.")
 
     section = "header"
     pending_name: Optional[str] = None
@@ -644,6 +851,8 @@ def parse_lines(lines: list[OcrLine]) -> ScanResult:
         return name
 
     for idx, info in enumerate(infos):
+        if idx < first_header:
+            continue
         # A keyword whose amount slipped onto the next line ("CGST 2.5%" / "49.36")
         if pending_label is not None:
             if info.kind == "qty_only" and info.amount is not None:
@@ -667,7 +876,14 @@ def parse_lines(lines: list[OcrLine]) -> ScanResult:
             pending_label = info
             continue
 
+        if (info.kind == "subtotal" and subtotal is not None and charges
+                and re.search(r"\bgross", info.raw, re.I)):
+            # Some restaurants print Gross Amount after an explicit subtotal and taxes.
+            info = replace(info, kind="total", total_priority=2)
         if info.kind == "subtotal":
+            if subtotal is not None and charges and re.search(r"\bfood\s*total", info.raw, re.I):
+                # A post-tax food total must not replace the pre-tax subtotal.
+                continue
             subtotal = info.amount
             section = "charges"
         elif info.kind == "total":
@@ -752,6 +968,31 @@ def parse_lines(lines: list[OcrLine]) -> ScanResult:
             amount = -abs(amount)
         cid = f"charge_{len(out_charges) + 1}"
         out_charges.append(ScanCharge(id=cid, label=_charge_label(c), type=c.charge_type or "other", amount=amount))
+
+    # A GST summary followed by its two components should only be paid once.
+    taxes = [c for c in out_charges if c.type == "tax"]
+    if len(taxes) == 3:
+        by_label = {re.split(r"[^a-z]", c.label.lower())[0]: c for c in taxes}
+        if (by_label.keys() == {"gst", "cgst", "sgst"}
+                and by_label["gst"].amount == by_label["cgst"].amount + by_label["sgst"].amount):
+            out_charges.remove(by_label["gst"])
+            for idx, charge in enumerate(out_charges, 1):
+                charge.id = f"charge_{idx}"
+
+    # Some menus print tax-inclusive line prices and an ex-tax subtotal.
+    # Keep the printed prices. Tax is informational only when both sums agree.
+    if (grand and subtotal is not None and out_charges
+            and all(c.type == "tax" for c in out_charges)
+            and grand[1] == sum(i.price for i in out_items)
+            and abs(subtotal + sum(c.amount for c in out_charges) - grand[1]) <= 1):
+        parts = []
+        for charge in out_charges:
+            acronym = re.search(r"(?i)[csi]?gst|vat", charge.label)
+            name = acronym[0].upper() if acronym else charge.label
+            parts.append(f"{name} {format_rupees(charge.amount)}")
+        breakdown = ", ".join(parts)
+        warnings.append(f"Item prices already include tax ({breakdown}).")
+        out_charges = []
 
     result = ScanResult(
         restaurant_name=find_restaurant_name(infos),

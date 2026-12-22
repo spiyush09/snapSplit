@@ -16,3 +16,7 @@ SnapSplit.html
 .aws
 .agents
 .codex
+
+backend/.models
+backend/.venv-easy
+backend/experiments
