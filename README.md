@@ -17,21 +17,28 @@ Open the generated `SnapSplit.html` in a browser and choose **Try a sample bill*
 
 ## Split a bill
 
-1. **[Add a receipt](docs/screenshots/home.png).** Take a photo, upload an image or type in the items. Keep the receipt flat and all four corners in view.
-2. **[Check the items](docs/screenshots/review.png).** Compare the quantities, prices and charges with the receipt. Correct any missed rows or misread amounts.
-3. **[Add people](docs/screenshots/people.png).** Select one or more names for each dish. Use **All** for a shared dish or **Split everything equally** for the whole table.
-4. **[Share the result](docs/screenshots/summary.png).** Choose who paid and enter their UPI ID to generate payment links. Send the summary on WhatsApp, copy it or download a PNG.
+The screenshots below follow the offline sample. Priya, Rahul and Aarav split a ₹1,302 Café Mocha bill.
 
-![Priya and Rahul assign dishes and see their running totals](docs/screenshots/assign.png)
+1. **[Add a receipt](docs/screenshots/home.png).** Take a photo, upload an image, enter items manually or try the sample bill.
+2. **[Check the items](docs/screenshots/review.png).** Compare quantities, prices and charges with the original receipt. Correct any missed rows or misread amounts.
+3. **[Add people](docs/screenshots/people.png).** Enter a name for everyone at the table, including yourself.
+4. **[Assign dishes](docs/screenshots/assign.png).** Tap the names next to each dish. Use **All** for shared dishes or **Split everything equally** for the whole bill. [See the mobile layout](docs/screenshots/mobile.png).
+5. **[Share the result](docs/screenshots/summary.png).** Choose exact paise or rounded rupees. Share on WhatsApp, copy the summary or select **Download image**. For UPI payment links, select who paid and enter their UPI ID.
 
-For example, two people sharing a ₹320 starter each get ₹160 added to their subtotal. Someone who only ordered a drink pays for the drink and their share of the charges. The [split engine](frontend/src/lib/split.ts) calculates in integer paise and distributes rounding differences so the shares add up to the bill total.
+![Priya and Rahul share the coffees, Aarav gets the sandwich, and everyone shares the paneer and fries](docs/screenshots/assign.png)
+
+The [split engine](frontend/src/lib/split.ts) calculates in integer paise and distributes rounding differences. In this example, Priya owes ₹553.01, Rahul owes ₹353.51 and Aarav owes ₹395.48. Their shares add up to ₹1,302.00 including GST.
+
+| Summary in dark mode | Downloaded PNG |
+| --- | --- |
+| [![Individual receipts and sharing controls](docs/screenshots/dark.png)](docs/screenshots/dark.png) | [![Café Mocha share card with each person's amount and percentage](docs/screenshots/export.png)](docs/screenshots/export.png) |
 
 ## Where your data goes
 
-| Version | Receipt processing |
-| --- | --- |
-| Standalone HTML | Tesseract.js reads photos in the browser. The sample uses a bundled result. |
-| Web app | Photos go to the FastAPI server for OpenCV and EasyOCR processing. Manual entry works offline after the app is installed and cached. |
+| Version         | Receipt processing                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Standalone HTML | Tesseract.js reads photos in the browser. The sample uses a bundled result.                                                          |
+| Web app         | Photos go to the FastAPI server for OpenCV and PaddleOCR processing. Manual entry works offline after the app is installed and cached. |
 
 Both versions keep the current bill in browser session storage. Saved splits, recent names, the payer’s UPI ID and your light or dark theme preference stay in local browser storage. Clearing site data removes them.
 
@@ -60,7 +67,11 @@ make dev-backend
 make dev-frontend
 ```
 
-Open [localhost:5173](http://localhost:5173). Vite proxies API requests to port 8000. The first backend startup downloads the English OCR weights and may take a few minutes.
+Open [localhost:5173](http://localhost:5173). Vite proxies API requests to port 8000. The default backend runs PaddleOCR PP-OCRv4 on CPU through RapidOCR and ONNX Runtime. Setup installs the detector and downloads the English mobile recognizer into `backend/.models/`. The backend verifies its SHA-256 checksum and runs offline. A missing or corrupt model stops startup. Run `make setup-backend` to restore it.
+
+For an existing EasyOCR checkout, run `make setup-backend` before restarting the server. New installations need no PyTorch. To compare or roll back locally, run `make setup-backend OCR_ENGINE=easy` and `make dev-backend OCR_ENGINE=easy`. This uses a separate `backend/.venv-easy` and the previous EasyOCR reader. Direct Uvicorn launches select the reader with `SNAPSPLIT_OCR_ENGINE=paddle` (default) or `easy` in the matching environment.
+
+Docker bundles one reader and its model weights. Use `make docker-build OCR_ENGINE=easy IMAGE=snapsplit:easy` and `make docker-run IMAGE=snapsplit:easy` for a rollback image. Blur, faint print and complex layouts can cause OCR errors. Check the item rows before splitting, even if the total is correct.
 
 ### Tests and builds
 
